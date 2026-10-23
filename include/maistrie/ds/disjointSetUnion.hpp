@@ -9,7 +9,6 @@ namespace maistrie {
     namespace ds {
 
         class DisjointSetUnion {
-
           private:
             size_t componentCount;
             core::FastVector<size_t> parents;
