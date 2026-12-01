@@ -83,9 +83,11 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `ds/compressedSparseRow.hpp` | Compressed sparse row static graph adjacency structure (O(v + e) space) |
 | `ds/compressor.hpp` | Coordinate compression utility for discrete index mapping (O(n log n)) |
 | `ds/disjointSetUnion.hpp` | Single-array signed 32-bit disjoint set union with iterative path compression and union by size (O(α(n))) |
+| `ds/disjointSparseTable.hpp` | Flat disjoint sparse table for general associative monoids without idempotence (O(n log n) build, 1-instruction clz O(1) query) |
 | `ds/fenwickTree.hpp` | Binary indexed tree supporting O(n) range construction, prefix queries, set updates, and O(log n) binary lifting search |
 | `ds/heavyLightDecomposition.hpp` | Iterative heavy-light decomposition mapping paths and subtrees to contiguous flat intervals (O(v) build, O(log n) path decomposition) |
 | `ds/lazySegmentTree.hpp` | Iterative bottom-up lazy segment tree with range updates, range queries, and O(log n) tree-walk search |
+| `ds/liChaoTree.hpp` | Dynamic sparse Li Chao segment tree supporting full-domain line and bounded segment insertions over arbitrary integer coordinates (O(log C)) |
 | `ds/monotonicStack.hpp` | Run-length encoded monotonic stack maintaining running sums (O(1) amortized push) |
 | `ds/range.hpp` | Container range trait helper |
 | `ds/segmentTree.hpp` | Iterative bottom-up segment tree for non-commutative monoids with O(log n) tree-walk search |
@@ -95,6 +97,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 ### Dynamic Programming (`maistrie::dp`)
 | Header | Description |
 | :--- | :--- |
+| `dp/convexHullTrick.hpp` | Monotonic lower and upper envelope convex hull trick with exact 128-bit integer intersection checks and amortized O(1) sweep or O(log n) binary-search queries |
 | `dp/knapsack.hpp` | Knapsack solvers including zero-one, unbounded, and binary-split bounded variations |
 | `dp/lcs.hpp` | Longest common subsequence algorithms with O(m) rolling space optimization and path reconstruction |
 | `dp/lis.hpp` | Longest increasing subsequence algorithm with custom comparators (O(n log n)) |
@@ -127,10 +130,12 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | :--- | :--- |
 | `search/biconnected.hpp` | Single-pass iterative multigraph bridge, articulation point, and 2-edge-connected component decomposition (O(v + e)) |
 | `search/dijkstra.hpp` | Single and multi-source shortest paths using a cache-aligned flat 4-ary min-heap (O((v + e) log v)) |
+| `search/dinic.hpp` | Flat CSR Dinic maximum flow and minimum cut solver with iterative explicit-stack blocking-flow search (O(v²e), O(e √v) on unit networks) |
 | `search/edgeEndpoint.hpp` | Graph edge endpoint lookup helper |
 | `search/graphBFS.hpp` | Graph breadth-first search traversal with path recording (O(v + e)) |
 | `search/graphDFS.hpp` | Iterative graph depth-first search traversal with timing and path recording (O(v + e)) |
 | `search/lowestCommonAncestor.hpp` | Branchless O(1) lowest common ancestor via half-size packed RMQ paired with O(n)-space skew-binary jump pointers |
+| `search/minCostMaxFlow.hpp` | Primal-dual minimum-cost maximum flow and piecewise-linear cost slope solver with SPFA potential initialization and a flat 4-ary heap |
 | `search/stronglyConnected.hpp` | Iterative Tarjan strongly connected components and condensation graph construction (O(v + e)) |
 | `search/topologicalSort.hpp` | Kahn topological sorting algorithm for directed acyclic graphs (O(v + e)) |
 | `search/treeBFS.hpp` | Tree breadth-first search traversal (O(v)) |
@@ -140,8 +145,11 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 ### Strings (`maistrie::string`)
 | Header | Description |
 | :--- | :--- |
+| `string/ahoCorasick.hpp` | Flat deterministic Aho-Corasick multi-pattern automaton with failure, exit-link, and offline reverse-BFS frequency aggregation (O(n + ∑\|p\|)) |
 | `string/KnuthMorrisPratt.hpp` | Knuth-Morris-Pratt pattern matching with stateful streaming support (O(n + m)) |
+| `string/manacher.hpp` | Sentinel-free linear Manacher algorithm computing odd and even palindrome radii over arbitrary sequences (O(n)) |
 | `string/rollingHash.hpp` | Division-free randomized polynomial rolling hash modulo 2⁶¹ - 1 (O(1) query) |
+| `string/suffixArray.hpp` | Linear-time induced-sorting (SA-IS) suffix array with Kasai LCP array and O(1) substring LCP and lexicographical comparison |
 | `string/zAlgorithm.hpp` | Z-algorithm linear string matching (O(n + m)) |
 
 ### Utilities (`maistrie::utility`)
