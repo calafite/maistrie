@@ -1,8 +1,10 @@
 #pragma once
 
+#include "../maths/bits.hpp"
 #include "assert.hpp"
 #include <cmath>
 #include <cstdint>
+#include <utility>
 
 namespace maistrie {
     namespace core {
@@ -461,17 +463,17 @@ namespace maistrie {
                 constexpr auto operator()(LeftType left, RightType right) const {
                     using T = std::make_unsigned_t<std::common_type_t<LeftType, RightType>>;
                     T u = left < 0 ? 0 - static_cast<T>(left) : static_cast<T>(left);
-                    T v = right < 0 ? -right : right;
+                    T v = right < 0 ? 0 - static_cast<T>(right) : static_cast<T>(right);
                     if (u == 0)
                         return v;
                     if (v == 0)
                         return u;
 
-                    int shift = std::countr_zero(u | v);
-                    u >>= std::countr_zero(u);
+                    int shift = mathematics::countTrailingZeros(u | v);
+                    u >>= mathematics::countTrailingZeros(u);
 
                     do {
-                        v >>= std::countr_zero(v);
+                        v >>= mathematics::countTrailingZeros(v);
                         if (u > v)
                             std::swap(u, v);
                         v -= u;
