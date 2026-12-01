@@ -9,6 +9,7 @@
 
 // container
 #include "container/circularBuffer.hpp"
+#include "container/dynamicBitset.hpp"
 #include "container/hashMap.hpp"
 #include "container/priorityQueue.hpp"
 
@@ -24,6 +25,7 @@
 #include "ds/compressor.hpp"
 #include "ds/disjointSetUnion.hpp"
 #include "ds/fenwickTree.hpp"
+#include "ds/heavyLightDecomposition.hpp"
 #include "ds/lazySegmentTree.hpp"
 #include "ds/monotonicStack.hpp"
 #include "ds/segmentTree.hpp"
@@ -35,27 +37,34 @@
 
 // mathematics
 #include "maths/bits.hpp"
+#include "maths/combinatorics.hpp"
 #include "maths/fft.hpp"
 #include "maths/linearSieve.hpp"
 #include "maths/matrix.hpp"
 #include "maths/mint.hpp"
 #include "maths/ntt.hpp"
+#include "maths/primality.hpp"
 #include "maths/sieve.hpp"
 
 // geometry
 #include "geometry/aosoa.hpp"
+#include "geometry/halfPlane.hpp"
 #include "geometry/line.hpp"
 #include "geometry/point.hpp"
+#include "geometry/polygon.hpp"
 
 // search algorithms
+#include "search/biconnected.hpp"
 #include "search/dijkstra.hpp"
 #include "search/edgeEndpoint.hpp"
 #include "search/graphBFS.hpp"
 #include "search/graphDFS.hpp"
+#include "search/lowestCommonAncestor.hpp"
 #include "search/stronglyConnected.hpp"
 #include "search/topologicalSort.hpp"
 #include "search/treeBFS.hpp"
 #include "search/treeDFS.hpp"
+#include "search/twoSat.hpp"
 
 // string algorithms
 #include "string/KnuthMorrisPratt.hpp"
