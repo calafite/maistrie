@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <utility>
 
 namespace maistrie {
@@ -28,9 +29,13 @@ namespace maistrie {
                 nodeStack.reserve(nodeCount);
                 timer = 1;
 
+                using EdgeIterator =
+                    decltype(std::begin(std::declval<const GraphType&>()[size_t(0)]));
+                core::FastVector<StackFrame<EdgeIterator>> dfsStack;
+
                 for (size_t index = 0; index < nodeCount; ++index) {
                     if (entryTimes[index] == 0) {
-                        performTarjan(index, adjacencyList);
+                        performTarjan(index, adjacencyList, dfsStack);
                     }
                 }
 
@@ -67,42 +72,70 @@ namespace maistrie {
             }
 
           private:
+            template <typename EdgeIterator> class StackFrame {
+              public:
+                size_t node;
+                EdgeIterator current;
+                EdgeIterator end;
+            };
+
             core::FastVector<size_t> entryTimes;
             core::FastVector<size_t> lowLinks;
             core::FastVector<uint8_t> onStack;
             core::FastVector<size_t> nodeStack;
             size_t timer;
 
-            template <typename GraphType>
-            void performTarjan(size_t current, const GraphType& adjacencyList) {
-                entryTimes[current] = lowLinks[current] = timer++;
-                nodeStack.pushBack(current);
-                onStack[current] = 1;
+            template <typename GraphType, typename EdgeIterator>
+            void performTarjan(size_t start, const GraphType& adjacencyList,
+                               core::FastVector<StackFrame<EdgeIterator>>& dfsStack) {
+                entryTimes[start] = lowLinks[start] = timer++;
+                nodeStack.pushBack(start);
+                onStack[start] = 1;
+                auto&& startAdj = adjacencyList[start];
+                dfsStack.pushBack(
+                    StackFrame<EdgeIterator>{start, std::begin(startAdj), std::end(startAdj)});
 
-                for (const auto& edge : adjacencyList[current]) {
-                    size_t neighbor = getEndpoint(edge);
+                while (!dfsStack.empty()) {
+                    StackFrame<EdgeIterator>& top = dfsStack.back();
+                    if (top.current == top.end) {
+                        size_t current = top.node;
+                        if (lowLinks[current] == entryTimes[current]) {
+                            core::FastVector<size_t> currentComponent;
+                            size_t node;
+                            do {
+                                node = nodeStack.back();
+                                nodeStack.popBack();
+                                onStack[node] = 0;
+                                componentId[node] = componentCount;
+                                currentComponent.pushBack(node);
+                            } while (current != node);
+
+                            components.pushBack(std::move(currentComponent));
+                            componentCount++;
+                        }
+                        dfsStack.popBack();
+                        if (!dfsStack.empty()) {
+                            size_t parentNode = dfsStack.back().node;
+                            lowLinks[parentNode] =
+                                std::min(lowLinks[parentNode], lowLinks[current]);
+                        }
+                        continue;
+                    }
+
+                    size_t current = top.node;
+                    size_t neighbor = getEndpoint(*top.current);
+                    ++top.current;
 
                     if (entryTimes[neighbor] == 0) {
-                        performTarjan(neighbor, adjacencyList);
-                        lowLinks[current] = std::min(lowLinks[current], lowLinks[neighbor]);
+                        entryTimes[neighbor] = lowLinks[neighbor] = timer++;
+                        nodeStack.pushBack(neighbor);
+                        onStack[neighbor] = 1;
+                        auto&& neighborAdj = adjacencyList[neighbor];
+                        dfsStack.pushBack(StackFrame<EdgeIterator>{
+                            neighbor, std::begin(neighborAdj), std::end(neighborAdj)});
                     } else if (onStack[neighbor] == 1) {
                         lowLinks[current] = std::min(lowLinks[current], entryTimes[neighbor]);
                     }
-                }
-
-                if (lowLinks[current] == entryTimes[current]) {
-                    core::FastVector<size_t> currentComponent;
-                    size_t node;
-                    do {
-                        node = nodeStack.back();
-                        nodeStack.popBack();
-                        onStack[node] = 0;
-                        componentId[node] = componentCount;
-                        currentComponent.pushBack(node);
-                    } while (current != node);
-
-                    components.pushBack(std::move(currentComponent));
-                    componentCount++;
                 }
             }
         };
