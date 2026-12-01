@@ -72,6 +72,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | Header | Description |
 | :--- | :--- |
 | `container/circularBuffer.hpp` | Dynamically resizing ring buffer supporting radix sorting (O(1) amortized push/pop) |
+| `container/dynamicBitset.hpp` | 64-bit word-packed dynamic bitset with cross-word shifts, popcount, and bit-scanning queries (O(n / 64)) |
 | `container/hashMap.hpp` | Robin Hood flat hash map with Fibonacci hashing, backward-shift deletion, and O(1) epoch resets |
 | `container/priorityQueue.hpp` | Binary heap priority queue (O(log n) push and pop) |
 
@@ -83,6 +84,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `ds/compressor.hpp` | Coordinate compression utility for discrete index mapping (O(n log n)) |
 | `ds/disjointSetUnion.hpp` | Single-array signed 32-bit disjoint set union with iterative path compression and union by size (O(α(n))) |
 | `ds/fenwickTree.hpp` | Binary indexed tree supporting O(n) range construction, prefix queries, set updates, and O(log n) binary lifting search |
+| `ds/heavyLightDecomposition.hpp` | Iterative heavy-light decomposition mapping paths and subtrees to contiguous flat intervals (O(v) build, O(log n) path decomposition) |
 | `ds/lazySegmentTree.hpp` | Iterative bottom-up lazy segment tree with range updates, range queries, and O(log n) tree-walk search |
 | `ds/monotonicStack.hpp` | Run-length encoded monotonic stack maintaining running sums (O(1) amortized push) |
 | `ds/range.hpp` | Container range trait helper |
@@ -102,31 +104,38 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | Header | Description |
 | :--- | :--- |
 | `maths/bits.hpp` | Bit manipulation utilities and bitmask operations |
+| `maths/combinatorics.hpp` | Lazy-expanding factorial and inverse factorial tables for O(1) binomial, permutation, multichoose, and Catalan queries |
 | `maths/fft.hpp` | Fast Fourier transform for polynomial multiplication (O(n log n)) |
 | `maths/linearSieve.hpp` | O(n) odd-only prime sieve with O(log n) prime factorization |
 | `maths/matrix.hpp` | Row-major matrix operations, linear equation solving, and Bareiss determinants (O(n³) operations) |
 | `maths/mint.hpp` | Standard and division-free Montgomery modular arithmetic wrappers with branchless reduction |
 | `maths/ntt.hpp` | Bit-reversal-free DIF/DIT number theoretic transform over Montgomery modular arithmetic (O(n log n)) |
+| `maths/primality.hpp` | Deterministic 64-bit Montgomery Miller-Rabin primality testing and Brent Pollard-Rho factorization with batched binary GCD |
 | `maths/sieve.hpp` | 64-bit word-packed odd prime sieve with bit-scanning prime extraction |
 
 ### Geometry (`maistrie::geometry`)
 | Header | Description |
 | :--- | :--- |
 | `geometry/aosoa.hpp` | Cache-aligned 64-byte array-of-structures-of-arrays layout for SIMD processing |
+| `geometry/halfPlane.hpp` | Trig-free cyclic-sorted half-plane intersection in O(n log n) |
 | `geometry/line.hpp` | Implicit 2D line primitives (ax + by + c = 0) |
 | `geometry/point.hpp` | 2D point vector arithmetic and distance calculations |
+| `geometry/polygon.hpp` | Integer-exact monotone-chain convex hull, segment intersection, O(log n) convex polygon containment, and rotating calipers |
 
 ### Search & Graphs (`maistrie::search`)
 | Header | Description |
 | :--- | :--- |
+| `search/biconnected.hpp` | Single-pass iterative multigraph bridge, articulation point, and 2-edge-connected component decomposition (O(v + e)) |
 | `search/dijkstra.hpp` | Single and multi-source shortest paths using a cache-aligned flat 4-ary min-heap (O((v + e) log v)) |
 | `search/edgeEndpoint.hpp` | Graph edge endpoint lookup helper |
 | `search/graphBFS.hpp` | Graph breadth-first search traversal with path recording (O(v + e)) |
 | `search/graphDFS.hpp` | Iterative graph depth-first search traversal with timing and path recording (O(v + e)) |
+| `search/lowestCommonAncestor.hpp` | Branchless O(1) lowest common ancestor via half-size packed RMQ paired with O(n)-space skew-binary jump pointers |
 | `search/stronglyConnected.hpp` | Iterative Tarjan strongly connected components and condensation graph construction (O(v + e)) |
 | `search/topologicalSort.hpp` | Kahn topological sorting algorithm for directed acyclic graphs (O(v + e)) |
 | `search/treeBFS.hpp` | Tree breadth-first search traversal (O(v)) |
 | `search/treeDFS.hpp` | Iterative tree depth-first search with Euler tour times and ancestor queries (O(v)) |
+| `search/twoSat.hpp` | CSR-backed 2-satisfiability solver with iterative Tarjan SCC and linear at-most-one clauses (O(v + e)) |
 
 ### Strings (`maistrie::string`)
 | Header | Description |
