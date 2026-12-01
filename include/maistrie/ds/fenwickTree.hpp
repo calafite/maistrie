@@ -2,6 +2,7 @@
 
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
+#include "../maths/bits.hpp"
 #include "range.hpp"
 #include <cstddef>
 #include <iterator>
@@ -14,10 +15,17 @@ namespace maistrie {
 
           private:
             size_t sizeValue;
+            size_t topBit;
             core::FastVector<Type> tree;
 
           public:
-            FenwickTree(size_t count) : sizeValue(count), tree(count + 1, Type(0)) {}
+            FenwickTree(size_t count)
+                : sizeValue(count),
+                  topBit(count == 0 ? 0
+                                    : size_t(1)
+                                 << ((sizeof(size_t) * 8 - 1) -
+                                     static_cast<size_t>(mathematics::countLeadingZeros(count)))),
+                  tree(count + 1, Type(0)) {}
 
             template <typename Iter>
             FenwickTree(Iter first, Iter last)
@@ -66,16 +74,12 @@ namespace maistrie {
             }
 
             size_t kth(Type target) const {
-                if (sizeValue == 0)
+                if (sizeValue == 0) {
                     return 0;
-                size_t position = 0;
-                size_t step = 1;
-
-                while (step <= sizeValue / 2) {
-                    step <<= 1;
                 }
+                size_t position = 0;
 
-                for (; step > 0; step >>= 1) {
+                for (size_t step = topBit; step > 0; step >>= 1) {
                     if (position + step <= sizeValue && tree[position + step] < target) {
                         position += step;
                         target -= tree[position];
