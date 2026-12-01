@@ -1,9 +1,9 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "range.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <iterator>
 #include <type_traits>
@@ -53,7 +53,7 @@ namespace maistrie {
             }
 
             inline Type operator[](size_t index) const {
-                assert(index < values.size());
+                MAISTRIE_ASSERT(index < values.size());
                 return values[index];
             }
 

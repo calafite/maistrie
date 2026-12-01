@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "point.hpp"
-#include <cassert>
 #include <cstddef>
 
 namespace maistrie {
@@ -85,7 +85,7 @@ namespace maistrie {
             }
 
             inline void popBack() noexcept {
-                assert(sizeValue > 0);
+                MAISTRIE_ASSERT(sizeValue > 0);
                 --sizeValue;
                 if (sizeValue > 0 && sizeValue % CSize == 0) {
                     blocks.popBack();
@@ -93,7 +93,7 @@ namespace maistrie {
             }
 
             [[nodiscard]] inline Reference operator[](size_t index) noexcept {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 size_t blockIndex = index / CSize;
                 size_t elementIndex = index % CSize;
                 return Reference{blocks[blockIndex].x[elementIndex],
@@ -101,7 +101,7 @@ namespace maistrie {
             }
 
             [[nodiscard]] inline ConstReference operator[](size_t index) const noexcept {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 size_t blockIndex = index / CSize;
                 size_t elementIndex = index % CSize;
                 return ConstReference{blocks[blockIndex].x[elementIndex],
@@ -125,12 +125,12 @@ namespace maistrie {
             }
 
             [[nodiscard]] inline Block& block(size_t index) noexcept {
-                assert(index < blocks.size());
+                MAISTRIE_ASSERT(index < blocks.size());
                 return blocks[index];
             }
 
             [[nodiscard]] inline const Block& block(size_t index) const noexcept {
-                assert(index < blocks.size());
+                MAISTRIE_ASSERT(index < blocks.size());
                 return blocks[index];
             }
 

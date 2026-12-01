@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "edgeEndpoint.hpp"
-#include <cassert>
 #include <cstddef>
 #include <limits>
 #include <queue>
@@ -30,7 +30,7 @@ namespace maistrie {
                      )                                                                    //
                 : unreachable(unreachableValue) {
                 size_t nodeCount = adjacencyList.size();
-                assert(start < nodeCount);
+                MAISTRIE_ASSERT(start < nodeCount);
 
                 distances.assign(nodeCount, unreachable);
                 if (recordPaths) {
@@ -86,7 +86,7 @@ namespace maistrie {
                 std::priority_queue<State, std::vector<State>, std::greater<State>> queue;
 
                 for (size_t start : starts) {
-                    assert(start < nodeCount);
+                    MAISTRIE_ASSERT(start < nodeCount);
                     if (distances[start] == unreachable) {
                         distances[start] = WeightType(0);
                         queue.push({WeightType(0), start});
@@ -119,10 +119,11 @@ namespace maistrie {
             }
 
             core::FastVector<size_t> getPath(size_t target) const {
-                assert(!parents.empty() &&
-                       "Paths were not tracked. Initialize the Dijkstra class with recordPaths = "
-                       "true.");
-                assert(target < distances.size());
+                MAISTRIE_ASSERT(
+                    !parents.empty() &&
+                    "Paths were not tracked. Initialize the Dijkstra class with recordPaths = "
+                    "true.");
+                MAISTRIE_ASSERT(target < distances.size());
 
                 if (distances[target] == unreachable)
                     return {};

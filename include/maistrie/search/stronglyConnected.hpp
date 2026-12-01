@@ -1,9 +1,9 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "edgeEndpoint.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <utility>

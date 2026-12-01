@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "range.hpp"
-#include <cassert>
 #include <cstddef>
 #include <iterator>
 #include <type_traits>
@@ -44,7 +44,7 @@ namespace maistrie {
                 : SegmentTree(std::begin(values), std::end(values), neutral, std::move(combine)) {}
 
             void update(size_t index, Type value) {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 size_t position = index + sizeValue;
                 tree[position] = value;
                 for (position >>= 1; position > 0; position >>= 1) {
@@ -53,8 +53,8 @@ namespace maistrie {
             }
 
             Type query(size_t left, size_t right) const {
-                assert(left <= right);
-                assert(right < sizeValue);
+                MAISTRIE_ASSERT(left <= right);
+                MAISTRIE_ASSERT(right < sizeValue);
                 Type leftResult = neutral;
                 Type rightResult = neutral;
                 for (left += sizeValue, right += sizeValue + 1; left < right;

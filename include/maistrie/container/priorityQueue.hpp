@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <algorithm>
-#include <cassert>
 #include <functional>
 #include <initializer_list>
 #include <utility>
@@ -48,7 +48,7 @@ namespace maistrie {
             }
 
             inline const Type& top() const {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 return data.front();
             }
 
@@ -68,13 +68,13 @@ namespace maistrie {
             }
 
             inline void pop() {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 std::pop_heap(data.begin(), data.end(), compare);
                 data.popBack();
             }
 
             inline Type popValue() {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 std::pop_heap(data.begin(), data.end(), compare);
                 Type value = std::move(data.back());
                 data.popBack();

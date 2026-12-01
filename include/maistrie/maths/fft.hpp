@@ -2,8 +2,8 @@
 
 #include "../core/fastVector.hpp"
 
+#include "../core/assert.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <type_traits>
@@ -53,7 +53,7 @@ namespace maistrie {
 
         inline void fastFourierTransform(core::FastVector<Complex>& sequence, bool invert) {
             size_t sizeValue = sequence.size();
-            assert((sizeValue & (sizeValue - 1)) == 0 && "Size must be a power of 2.");
+            MAISTRIE_ASSERT((sizeValue & (sizeValue - 1)) == 0 && "Size must be a power of 2.");
 
             for (size_t index = 1, j = 0; index < sizeValue; ++index) {
                 size_t bit = sizeValue >> 1;

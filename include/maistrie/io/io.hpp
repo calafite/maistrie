@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <array>
-#include <cassert>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -177,7 +177,7 @@ namespace maistrie {
             }
 
             inline Printer& operator<<(const char* string) {
-                assert(string != nullptr);
+                MAISTRIE_ASSERT(string != nullptr);
                 size_t len = std::strlen(string);
                 if (MAISTRIE_UNLIKELY(pointer + len >= buffer + BUFFER_SIZE)) {
                     flush();
@@ -366,7 +366,7 @@ namespace maistrie {
             }
 
             inline Scanner& operator>>(char* string) {
-                assert(string != nullptr);
+                MAISTRIE_ASSERT(string != nullptr);
                 int character = skipWhitespace();
                 if (MAISTRIE_UNLIKELY(character == EOF)) {
                     *string = '\0';

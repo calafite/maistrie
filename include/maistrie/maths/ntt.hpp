@@ -3,8 +3,8 @@
 #include "../core/fastVector.hpp"
 #include "mint.hpp"
 
+#include "../core/assert.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 
@@ -90,7 +90,7 @@ namespace maistrie {
         inline void fastNumberTheoreticTransform(core::FastVector<Modular<Mod>>& sequence,
                                                  bool invert) {
             size_t sizeValue = sequence.size();
-            assert((sizeValue & (sizeValue - 1)) == 0 && "Size must be a power of 2.");
+            MAISTRIE_ASSERT((sizeValue & (sizeValue - 1)) == 0 && "Size must be a power of 2.");
 
             for (size_t index = 1, j = 0; index < sizeValue; ++index) {
                 size_t bit = sizeValue >> 1;

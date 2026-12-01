@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 
 namespace maistrie {
@@ -23,7 +23,7 @@ namespace maistrie {
             }
 
             size_t find(size_t node) {
-                assert(node < parents.size());
+                MAISTRIE_ASSERT(node < parents.size());
                 if (parents[node] == node)
                     return node;
                 return parents[node] = find(parents[node]);

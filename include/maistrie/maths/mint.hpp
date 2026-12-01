@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../io/io.hpp"
-#include <cassert>
 #include <cstdint>
 #include <type_traits>
 #include <utility>
@@ -102,7 +102,7 @@ namespace maistrie {
                         u -= t * v;
                         std::swap(u, v);
                     }
-                    assert(a == 1 && "Modular inverse does not exist (not coprime).");
+                    MAISTRIE_ASSERT(a == 1 && "Modular inverse does not exist (not coprime).");
                     return Modular(u);
                 } else {
                     int64_t a = value, b = Mod, u = 1, v = 0;
@@ -113,7 +113,7 @@ namespace maistrie {
                         u -= t * v;
                         std::swap(u, v);
                     }
-                    assert(a == 1 && "Modular inverse does not exist (not coprime).");
+                    MAISTRIE_ASSERT(a == 1 && "Modular inverse does not exist (not coprime).");
                     return Modular(u);
                 }
             }

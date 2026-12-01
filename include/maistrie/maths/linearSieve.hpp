@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cmath>
 
 namespace maistrie {
@@ -64,7 +64,7 @@ namespace maistrie {
             }
 
             core::FastVector<std::pair<Type, int>> factorize(Type number) const {
-                assert(number >= 1 && number <= limit);
+                MAISTRIE_ASSERT(number >= 1 && number <= limit);
                 core::FastVector<std::pair<Type, int>> factors;
 
                 if ((number & 1) == 0) {

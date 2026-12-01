@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <type_traits>
 

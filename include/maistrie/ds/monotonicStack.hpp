@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
-#include <cassert>
 #include <cstddef>
 #include <functional>
 #include <utility>
@@ -41,14 +41,14 @@ namespace maistrie {
             }
 
             inline void pop() {
-                assert(!stack.empty());
+                MAISTRIE_ASSERT(!stack.empty());
                 currentSum =
                     currentSum - stack.back().value * static_cast<Type>(stack.back().count);
                 stack.popBack();
             }
 
             inline const Element& top() const {
-                assert(!stack.empty());
+                MAISTRIE_ASSERT(!stack.empty());
                 return stack.back();
             }
 

@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "range.hpp"
-#include <cassert>
 #include <cstddef>
 #include <iterator>
 #include <type_traits>
@@ -36,7 +36,7 @@ namespace maistrie {
                 : FenwickTree(std::begin(values), std::end(values)) {}
 
             Type query(size_t index) const {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 Type sum = Type(0);
                 for (size_t current = index + 1; current > 0; current -= current & -current) {
                     sum += tree[current];
@@ -45,15 +45,15 @@ namespace maistrie {
             }
 
             Type query(size_t left, size_t right) const {
-                assert(left <= right);
-                assert(right < sizeValue);
+                MAISTRIE_ASSERT(left <= right);
+                MAISTRIE_ASSERT(right < sizeValue);
                 if (left == 0)
                     return query(right);
                 return query(right) - query(left - 1);
             }
 
             void update(size_t index, Type value) {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 for (size_t current = index + 1; current <= sizeValue;
                      current += current & -current) {
                     tree[current] += value;
@@ -61,7 +61,7 @@ namespace maistrie {
             }
 
             void set(size_t index, Type value) {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 update(index, value - query(index, index));
             }
 

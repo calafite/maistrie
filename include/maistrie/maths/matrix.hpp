@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "../io/io.hpp"
-#include <cassert>
 #include <cstddef>
 #include <initializer_list>
 #include <type_traits>
@@ -31,8 +31,8 @@ namespace maistrie {
                 colsValue = rowsValue > 0 ? grid[0].size() : 0;
                 data.reserve(rowsValue * colsValue);
                 for (size_t r = 0; r < rowsValue; ++r) {
-                    assert(grid[r].size() == colsValue &&
-                           "All rows must have the same number of columns.");
+                    MAISTRIE_ASSERT(grid[r].size() == colsValue &&
+                                    "All rows must have the same number of columns.");
                     for (size_t c = 0; c < colsValue; ++c) {
                         data.pushBack(grid[r][c]);
                     }
@@ -44,8 +44,8 @@ namespace maistrie {
                 colsValue = rowsValue > 0 ? list.begin()->size() : 0;
                 data.reserve(rowsValue * colsValue);
                 for (const auto& row : list) {
-                    assert(row.size() == colsValue &&
-                           "All rows must have the same number of columns.");
+                    MAISTRIE_ASSERT(row.size() == colsValue &&
+                                    "All rows must have the same number of columns.");
                     for (const auto& value : row) {
                         data.pushBack(value);
                     }
@@ -76,12 +76,12 @@ namespace maistrie {
             }
 
             inline Type* operator[](size_t row) {
-                assert(row < rowsValue);
+                MAISTRIE_ASSERT(row < rowsValue);
                 return data.begin() + row * colsValue;
             }
 
             inline const Type* operator[](size_t row) const {
-                assert(row < rowsValue);
+                MAISTRIE_ASSERT(row < rowsValue);
                 return data.begin() + row * colsValue;
             }
 
@@ -100,7 +100,7 @@ namespace maistrie {
             }
 
             Matrix& operator+=(const Matrix& other) {
-                assert(rowsValue == other.rowsValue && colsValue == other.colsValue);
+                MAISTRIE_ASSERT(rowsValue == other.rowsValue && colsValue == other.colsValue);
                 for (size_t i = 0; i < data.size(); ++i)
                     data[i] = data[i] + other.data[i];
                 return *this;
@@ -111,7 +111,7 @@ namespace maistrie {
             }
 
             Matrix& operator-=(const Matrix& other) {
-                assert(rowsValue == other.rowsValue && colsValue == other.colsValue);
+                MAISTRIE_ASSERT(rowsValue == other.rowsValue && colsValue == other.colsValue);
                 for (size_t i = 0; i < data.size(); ++i)
                     data[i] = data[i] - other.data[i];
                 return *this;
@@ -122,7 +122,7 @@ namespace maistrie {
             }
 
             Matrix operator*(const Matrix& other) const {
-                assert(colsValue == other.rowsValue);
+                MAISTRIE_ASSERT(colsValue == other.rowsValue);
                 Matrix result(rowsValue, other.colsValue, Type(0));
                 for (size_t i = 0; i < rowsValue; ++i) {
                     for (size_t k = 0; k < colsValue; ++k) {
@@ -161,7 +161,7 @@ namespace maistrie {
             }
 
             [[nodiscard]] Matrix power(long long exponent) const {
-                assert(rowsValue == colsValue);
+                MAISTRIE_ASSERT(rowsValue == colsValue);
                 Matrix result = identity(rowsValue);
                 Matrix base = *this;
                 while (exponent > 0) {
@@ -188,7 +188,7 @@ namespace maistrie {
             }
 
             [[nodiscard]] Matrix inverse(bool* possible = nullptr) const {
-                assert(rowsValue == colsValue);
+                MAISTRIE_ASSERT(rowsValue == colsValue);
                 size_t n = rowsValue;
                 Matrix mat = *this;
                 Matrix res = identity(n);
@@ -236,7 +236,7 @@ namespace maistrie {
             }
 
             core::FastVector<Type> solve(const core::FastVector<Type>& b) const {
-                assert(rowsValue == colsValue && rowsValue == b.size());
+                MAISTRIE_ASSERT(rowsValue == colsValue && rowsValue == b.size());
                 size_t n = rowsValue;
                 Matrix mat = *this;
                 core::FastVector<Type> res = b;
@@ -281,7 +281,7 @@ namespace maistrie {
 
           private:
             [[nodiscard]] Type determinantImpl(std::true_type) const {
-                assert(rowsValue == colsValue && "Matrix must be square.");
+                MAISTRIE_ASSERT(rowsValue == colsValue && "Matrix must be square.");
                 if (rowsValue == 0)
                     return Type(1);
                 if (rowsValue == 1)
@@ -345,7 +345,7 @@ namespace maistrie {
             }
 
             [[nodiscard]] Type determinantImpl(std::false_type) const {
-                assert(rowsValue == colsValue && "Matrix must be square.");
+                MAISTRIE_ASSERT(rowsValue == colsValue && "Matrix must be square.");
                 if (rowsValue == 0)
                     return Type(1);
                 if (rowsValue == 1)

@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "edgeEndpoint.hpp"
-#include <cassert>
 #include <cstddef>
 
 namespace maistrie {
@@ -31,8 +31,8 @@ namespace maistrie {
             }
 
             bool isAncestor(size_t first, size_t second) const {
-                assert(first < entryTimes.size());
-                assert(second < entryTimes.size());
+                MAISTRIE_ASSERT(first < entryTimes.size());
+                MAISTRIE_ASSERT(second < entryTimes.size());
                 return entryTimes[first] <= entryTimes[second] &&
                     entryTimes[second] < exitTimes[first];
             }

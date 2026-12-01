@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 
 namespace maistrie {
@@ -14,7 +14,7 @@ namespace maistrie {
             const core::FastVector<WeightType>& weights, //
             const core::FastVector<ValueType>& values    //
         ) {
-            assert(weights.size() == values.size());
+            MAISTRIE_ASSERT(weights.size() == values.size());
             core::FastVector<ValueType> dp(capacity + 1, ValueType(0));
 
             for (size_t i = 0; i < weights.size(); ++i) {
@@ -31,7 +31,7 @@ namespace maistrie {
             const core::FastVector<WeightType>& weights, //
             const core::FastVector<ValueType>& values    //
         ) {
-            assert(weights.size() == values.size());
+            MAISTRIE_ASSERT(weights.size() == values.size());
             core::FastVector<ValueType> dp(capacity + 1, ValueType(0));
 
             for (size_t w = 0; w <= capacity; ++w) {
@@ -51,7 +51,7 @@ namespace maistrie {
             const core::FastVector<ValueType>& values,   //
             const core::FastVector<size_t>& counts       //
         ) {
-            assert(weights.size() == values.size() && weights.size() == counts.size());
+            MAISTRIE_ASSERT(weights.size() == values.size() && weights.size() == counts.size());
 
             core::FastVector<WeightType> splitWeights;
             core::FastVector<ValueType> splitValues;

@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 
 namespace maistrie {
@@ -48,7 +48,7 @@ namespace maistrie {
             }
 
             inline const size_t& operator[](size_t index) const {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 return zTable[index];
             }
 

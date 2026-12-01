@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "range.hpp"
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -77,16 +77,16 @@ namespace maistrie {
             void update(size_t left, size_t right, const LazyType& value) {
                 if (sizeValue == 0)
                     return;
-                assert(left <= right);
-                assert(right < sizeValue);
+                MAISTRIE_ASSERT(left <= right);
+                MAISTRIE_ASSERT(right < sizeValue);
                 updateInternal(1, 0, sizeValue - 1, left, right, value);
             }
 
             Type query(size_t left, size_t right) {
                 if (sizeValue == 0)
                     return neutralNode;
-                assert(left <= right);
-                assert(right < sizeValue);
+                MAISTRIE_ASSERT(left <= right);
+                MAISTRIE_ASSERT(right < sizeValue);
                 return queryInternal(1, 0, sizeValue - 1, left, right);
             }
 

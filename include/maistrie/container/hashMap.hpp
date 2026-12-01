@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
-#include <cassert>
 #include <chrono>
 #include <cstdint>
 #include <functional>
@@ -88,7 +88,7 @@ namespace maistrie {
             }
 
             inline size_t lookup(const KeyType& key) const {
-                assert(capacity > 0);
+                MAISTRIE_ASSERT(capacity > 0);
                 size_t position = hasher(key) & (capacity - 1);
 
                 while (table[position].occupied && table[position].key != key) {

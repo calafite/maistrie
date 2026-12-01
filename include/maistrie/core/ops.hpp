@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assert.hpp"
 #include <cmath>
 #include <cstdint>
 
@@ -282,13 +283,13 @@ namespace maistrie {
               public:
                 template <typename LeftType, typename RightType>
                 constexpr auto operator()(const LeftType& left, const RightType& right) const {
-                    assert(right != 0);
+                    MAISTRIE_ASSERT(right != 0);
                     return left / right;
                 }
 
                 template <typename RightType>
                 constexpr auto operator()(const RightType& right) const {
-                    assert(right != 0);
+                    MAISTRIE_ASSERT(right != 0);
                     return [right](const auto& left) { return left / right; };
                 }
             };
@@ -298,13 +299,13 @@ namespace maistrie {
               public:
                 template <typename LeftType, typename RightType>
                 constexpr auto operator()(const LeftType& left, const RightType& right) const {
-                    assert(right != 0);
+                    MAISTRIE_ASSERT(right != 0);
                     return left % right;
                 }
 
                 template <typename RightType>
                 constexpr auto operator()(const RightType& right) const {
-                    assert(right != 0);
+                    MAISTRIE_ASSERT(right != 0);
                     return [right](const auto& left) { return left % right; };
                 }
             };

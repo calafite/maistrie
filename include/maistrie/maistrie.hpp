@@ -2,6 +2,7 @@
 
 // core
 #include "core/arena.hpp"
+#include "core/assert.hpp"
 #include "core/fastVector.hpp"
 #include "core/iterator.hpp"
 #include "core/ops.hpp"

@@ -1,9 +1,10 @@
 #pragma once
 
 #include "../core/arena.hpp"
+#include "../core/assert.hpp"
 #include "../core/iterator.hpp" // IWYU pragma: keep
 #include <algorithm>
-#include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -360,7 +361,7 @@ namespace maistrie {
             }
 
             inline void popBack() {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 --tailValue;
                 if constexpr (!std::is_trivially_destructible_v<Type>) {
                     data[tailValue & maskValue].~Type();
@@ -368,7 +369,7 @@ namespace maistrie {
             }
 
             inline void popFront() {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 if constexpr (!std::is_trivially_destructible_v<Type>) {
                     data[headValue & maskValue].~Type();
                 }
@@ -449,32 +450,32 @@ namespace maistrie {
             }
 
             inline Type& operator[](size_t index) {
-                assert(index < size());
+                MAISTRIE_ASSERT(index < size());
                 return data[(headValue + index) & maskValue];
             }
 
             inline const Type& operator[](size_t index) const {
-                assert(index < size());
+                MAISTRIE_ASSERT(index < size());
                 return data[(headValue + index) & maskValue];
             }
 
             inline Type& front() {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 return data[headValue & maskValue];
             }
 
             inline const Type& front() const {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 return data[headValue & maskValue];
             }
 
             inline Type& back() {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 return data[(tailValue - 1) & maskValue];
             }
 
             inline const Type& back() const {
-                assert(!empty());
+                MAISTRIE_ASSERT(!empty());
                 return data[(tailValue - 1) & maskValue];
             }
 

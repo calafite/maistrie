@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
-#include <cassert>
 #include <cstddef>
 
 namespace maistrie {
@@ -40,7 +40,7 @@ namespace maistrie {
 
                 for (auto character : sequence) {
                     int edge = getCharIndex(character);
-                    assert(edge >= 0 && edge < static_cast<int>(AlphabetSize));
+                    MAISTRIE_ASSERT(edge >= 0 && edge < static_cast<int>(AlphabetSize));
 
                     if (nodes[current].next[edge] == -1) {
                         nodes[current].next[edge] = static_cast<int>(nodes.size());

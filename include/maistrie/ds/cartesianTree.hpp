@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "range.hpp"
-#include <cassert>
 #include <cstddef>
 #include <functional>
 #include <iterator>

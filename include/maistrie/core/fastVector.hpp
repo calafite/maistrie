@@ -1,8 +1,8 @@
 #pragma once
 
+#include "assert.hpp"
 #include <algorithm>
 #include <array>
-#include <cassert>
 #include <cstddef>
 #include <cstring>
 #include <initializer_list>
@@ -217,7 +217,7 @@ namespace maistrie {
             }
 
             inline void popBack() {
-                assert(sizeValue > 0);
+                MAISTRIE_ASSERT(sizeValue > 0);
                 --sizeValue;
                 if constexpr (!std::is_trivially_destructible_v<Type>) {
                     pointer[sizeValue].~Type();
@@ -284,32 +284,32 @@ namespace maistrie {
             }
 
             inline Type& operator[](size_t index) {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 return pointer[index];
             }
 
             inline const Type& operator[](size_t index) const {
-                assert(index < sizeValue);
+                MAISTRIE_ASSERT(index < sizeValue);
                 return pointer[index];
             }
 
             inline Type& front() {
-                assert(sizeValue > 0);
+                MAISTRIE_ASSERT(sizeValue > 0);
                 return pointer[0];
             }
 
             inline const Type& front() const {
-                assert(sizeValue > 0);
+                MAISTRIE_ASSERT(sizeValue > 0);
                 return pointer[0];
             }
 
             inline Type& back() {
-                assert(sizeValue > 0);
+                MAISTRIE_ASSERT(sizeValue > 0);
                 return pointer[sizeValue - 1];
             }
 
             inline const Type& back() const {
-                assert(sizeValue > 0);
+                MAISTRIE_ASSERT(sizeValue > 0);
                 return pointer[sizeValue - 1];
             }
 

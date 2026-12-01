@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
-#include <cassert>
 #include <cstddef>
 #include <type_traits>
 #include <utility>
@@ -122,13 +122,13 @@ namespace maistrie {
             };
 
             [[nodiscard]] inline AdjacencyList operator[](size_t node) const noexcept {
-                assert(node < nodeCount);
+                MAISTRIE_ASSERT(node < nodeCount);
                 return AdjacencyList{edges.data() + offsets[node],
                                      edges.data() + offsets[node + 1]};
             }
 
             [[nodiscard]] inline size_t getDegree(size_t node) const noexcept {
-                assert(node < nodeCount);
+                MAISTRIE_ASSERT(node < nodeCount);
                 return offsets[node + 1] - offsets[node];
             }
 

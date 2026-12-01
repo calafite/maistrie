@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "edgeEndpoint.hpp"
-#include <cassert>
 #include <cstddef>
 
 namespace maistrie {
@@ -18,7 +18,7 @@ namespace maistrie {
 
             TreeBreadthFirstSearch(size_t root, const GraphType& adjacencyList) {
                 size_t nodeCount = adjacencyList.size();
-                assert(root < nodeCount);
+                MAISTRIE_ASSERT(root < nodeCount);
 
                 parents.assign(nodeCount, unvisited);
                 depths.assign(nodeCount, 0);
@@ -40,7 +40,7 @@ namespace maistrie {
             }
 
             core::FastVector<size_t> getPath(size_t target) const {
-                assert(target < parents.size());
+                MAISTRIE_ASSERT(target < parents.size());
 
                 if (parents[target] == unvisited && order.size() > 0 && order[0] != target) {
                     return {};

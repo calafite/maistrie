@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
-#include <cassert>
 #include <cstddef>
 
 namespace maistrie {
@@ -13,7 +13,7 @@ namespace maistrie {
 
             for (size_t u = 0; u < nodeCount; ++u) {
                 for (size_t v : adjacencyList[u]) {
-                    assert(v < nodeCount);
+                    MAISTRIE_ASSERT(v < nodeCount);
                     inDegree[v]++;
                 }
             }

@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "edgeEndpoint.hpp"
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 
@@ -25,7 +25,7 @@ namespace maistrie {
                                   bool recordPaths = false //
             ) {
                 size_t nodeCount = adjacencyList.size();
-                assert(start < nodeCount);
+                MAISTRIE_ASSERT(start < nodeCount);
 
                 states.assign(nodeCount, 0);
                 entryTimes.assign(nodeCount, unvisited);
@@ -53,7 +53,7 @@ namespace maistrie {
                 hasCycle = false;
 
                 for (size_t start : starts) {
-                    assert(start < nodeCount);
+                    MAISTRIE_ASSERT(start < nodeCount);
                     if (states[start] == 0) {
                         performDepthFirstSearch(start, unvisited, adjacencyList, recordPaths);
                     }
@@ -61,10 +61,11 @@ namespace maistrie {
             }
 
             core::FastVector<size_t> getPath(size_t target) const {
-                assert(!parents.empty() &&
-                       "Paths were not tracked. Initialize the GraphDepthFirstSearch class with "
-                       "recordPaths = true.");
-                assert(target < states.size());
+                MAISTRIE_ASSERT(
+                    !parents.empty() &&
+                    "Paths were not tracked. Initialize the GraphDepthFirstSearch class with "
+                    "recordPaths = true.");
+                MAISTRIE_ASSERT(target < states.size());
 
                 if (states[target] == 0)
                     return {};
