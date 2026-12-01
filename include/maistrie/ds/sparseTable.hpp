@@ -2,8 +2,8 @@
 
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
+#include "../maths/bits.hpp"
 #include "range.hpp"
-#include <algorithm>
 #include <cstddef>
 #include <iterator>
 #include <type_traits>
@@ -13,18 +13,16 @@ namespace maistrie {
     namespace ds {
 
         inline constexpr size_t calculateLog2(size_t value) {
-            size_t result = 0;
-            while (value >>= 1) {
-                ++result;
-            }
-            return result;
+            MAISTRIE_ASSERT(value > 0);
+            return (sizeof(size_t) * 8 - 1) -
+                static_cast<size_t>(mathematics::countLeadingZeros(value));
         }
 
         template <typename Type, typename Functor> class SparseTable {
 
           private:
             size_t sizeValue;
-            core::FastVector<core::FastVector<Type>> table;
+            core::FastVector<Type> table;
             Functor combine;
 
           public:
@@ -34,18 +32,21 @@ namespace maistrie {
                   combine(std::move(combine)) {
                 if (sizeValue > 0) {
                     size_t levels = calculateLog2(sizeValue) + 1;
-                    table.assign(levels, core::FastVector<Type>(sizeValue));
+                    table.resize(levels * sizeValue);
 
                     size_t index = 0;
                     for (Iter it = first; it != last; ++it, ++index) {
-                        table[0][index] = *it;
+                        table[index] = *it;
                     }
 
                     for (size_t level = 1; level < levels; ++level) {
-                        for (size_t index = 0; index + (size_t(1) << level) <= sizeValue; ++index) {
-                            table[level][index] =
-                                combine(table[level - 1][index],
-                                        table[level - 1][index + (size_t(1) << (level - 1))]);
+                        size_t rowOffset = level * sizeValue;
+                        size_t prevRowOffset = (level - 1) * sizeValue;
+                        size_t halfSpan = size_t(1) << (level - 1);
+                        size_t span = size_t(1) << level;
+                        for (size_t idx = 0; idx + span <= sizeValue; ++idx) {
+                            table[rowOffset + idx] = combine(table[prevRowOffset + idx],
+                                                             table[prevRowOffset + idx + halfSpan]);
                         }
                     }
                 }
@@ -59,7 +60,9 @@ namespace maistrie {
                 MAISTRIE_ASSERT(left <= right);
                 MAISTRIE_ASSERT(right < sizeValue);
                 size_t level = calculateLog2(right - left + 1);
-                return combine(table[level][left], table[level][right - (size_t(1) << level) + 1]);
+                size_t rowOffset = level * sizeValue;
+                return combine(table[rowOffset + left],
+                               table[rowOffset + right - (size_t(1) << level) + 1]);
             }
         };
 
