@@ -5,9 +5,7 @@
 #include "edgeEndpoint.hpp"
 #include <cstddef>
 #include <limits>
-#include <queue>
 #include <utility>
-#include <vector>
 
 namespace maistrie {
     namespace search {
@@ -16,6 +14,115 @@ namespace maistrie {
                   typename GraphType =
                       core::FastVector<core::FastVector<std::pair<size_t, WeightType>>>>
         class Dijkstra {
+          private:
+            using State = std::pair<WeightType, size_t>;
+
+            class FourAryMinHeap {
+              private:
+                core::FastVector<State> data;
+
+              public:
+                bool empty() const noexcept {
+                    return data.empty();
+                }
+
+                void push(State value) {
+                    size_t index = data.size();
+                    if (index == 0) {
+                        data.pushBack(std::move(value));
+                        return;
+                    }
+
+                    size_t parent = (index - 1) >> 2;
+                    if (!(value < data[parent])) {
+                        data.pushBack(std::move(value));
+                        return;
+                    }
+
+                    State parentValue = std::move(data[parent]);
+                    data.pushBack(std::move(parentValue));
+                    index = parent;
+                    while (index > 0) {
+                        parent = (index - 1) >> 2;
+                        if (!(value < data[parent])) {
+                            break;
+                        }
+                        data[index] = std::move(data[parent]);
+                        index = parent;
+                    }
+                    data[index] = std::move(value);
+                }
+
+                State popMin() {
+                    MAISTRIE_ASSERT(!data.empty());
+                    State minValue = std::move(data[0]);
+                    if (data.size() == 1) {
+                        data.popBack();
+                        return minValue;
+                    }
+
+                    State item = std::move(data.back());
+                    data.popBack();
+
+                    size_t count = data.size();
+                    size_t index = 0;
+                    while (true) {
+                        size_t firstChild = (index << 2) + 1;
+                        if (firstChild >= count) {
+                            break;
+                        }
+
+                        size_t lastChild = firstChild + 4;
+                        if (lastChild > count) {
+                            lastChild = count;
+                        }
+
+                        size_t bestChild = firstChild;
+                        for (size_t child = firstChild + 1; child < lastChild; ++child) {
+                            if (data[child] < data[bestChild]) {
+                                bestChild = child;
+                            }
+                        }
+
+                        if (!(data[bestChild] < item)) {
+                            break;
+                        }
+
+                        data[index] = std::move(data[bestChild]);
+                        index = bestChild;
+                    }
+
+                    data[index] = std::move(item);
+                    return minValue;
+                }
+            };
+
+            void run(FourAryMinHeap& queue, const GraphType& adjacencyList, bool recordPaths) {
+                while (!queue.empty()) {
+                    State top = queue.popMin();
+                    WeightType currentDist = top.first;
+                    size_t current = top.second;
+
+                    if (currentDist > distances[current]) {
+                        continue;
+                    }
+
+                    for (const auto& edge : adjacencyList[current]) {
+                        size_t neighbor = getEndpoint(edge);
+                        WeightType weight = edge.second;
+
+                        WeightType newDist = currentDist + weight;
+                        if (newDist < distances[neighbor]) {
+                            distances[neighbor] = newDist;
+                            if (recordPaths) {
+                                parents[neighbor] = current;
+                            }
+                            queue.push({newDist, neighbor});
+                        }
+                    }
+                }
+            }
+
           public:
             static constexpr size_t unvisited = static_cast<size_t>(-1);
 
@@ -37,35 +144,10 @@ namespace maistrie {
                     parents.assign(nodeCount, unvisited);
                 }
 
-                using State = std::pair<WeightType, size_t>;
-                std::priority_queue<State, std::vector<State>, std::greater<State>> queue;
-
+                FourAryMinHeap queue;
                 distances[start] = WeightType(0);
                 queue.push({WeightType(0), start});
-
-                while (!queue.empty()) {
-                    State top = queue.top();
-                    queue.pop();
-
-                    WeightType currentDist = top.first;
-                    size_t current = top.second;
-
-                    if (currentDist > distances[current])
-                        continue;
-
-                    for (const auto& edge : adjacencyList[current]) {
-                        size_t neighbor = getEndpoint(edge);
-                        WeightType weight = edge.second;
-
-                        WeightType newDist = currentDist + weight;
-                        if (newDist < distances[neighbor]) {
-                            distances[neighbor] = newDist;
-                            if (recordPaths)
-                                parents[neighbor] = current;
-                            queue.push({newDist, neighbor});
-                        }
-                    }
-                }
+                run(queue, adjacencyList, recordPaths);
             }
 
             Dijkstra(const core::FastVector<size_t>& starts,                              //
@@ -74,7 +156,6 @@ namespace maistrie {
                      WeightType unreachableValue = std::numeric_limits<WeightType>::max() //
                      )                                                                    //
                 : unreachable(unreachableValue) {
-
                 size_t nodeCount = adjacencyList.size();
 
                 distances.assign(nodeCount, unreachable);
@@ -82,9 +163,7 @@ namespace maistrie {
                     parents.assign(nodeCount, unvisited);
                 }
 
-                using State = std::pair<WeightType, size_t>;
-                std::priority_queue<State, std::vector<State>, std::greater<State>> queue;
-
+                FourAryMinHeap queue;
                 for (size_t start : starts) {
                     MAISTRIE_ASSERT(start < nodeCount);
                     if (distances[start] == unreachable) {
@@ -93,29 +172,7 @@ namespace maistrie {
                     }
                 }
 
-                while (!queue.empty()) {
-                    State top = queue.top();
-                    queue.pop();
-
-                    WeightType currentDist = top.first;
-                    size_t current = top.second;
-
-                    if (currentDist > distances[current])
-                        continue;
-
-                    for (const auto& edge : adjacencyList[current]) {
-                        size_t neighbor = getEndpoint(edge);
-                        WeightType weight = edge.second;
-
-                        WeightType newDist = currentDist + weight;
-                        if (newDist < distances[neighbor]) {
-                            distances[neighbor] = newDist;
-                            if (recordPaths)
-                                parents[neighbor] = current;
-                            queue.push({newDist, neighbor});
-                        }
-                    }
-                }
+                run(queue, adjacencyList, recordPaths);
             }
 
             core::FastVector<size_t> getPath(size_t target) const {
@@ -125,8 +182,9 @@ namespace maistrie {
                     "true.");
                 MAISTRIE_ASSERT(target < distances.size());
 
-                if (distances[target] == unreachable)
+                if (distances[target] == unreachable) {
                     return {};
+                }
 
                 core::FastVector<size_t> path;
                 for (size_t current = target; current != unvisited; current = parents[current]) {
