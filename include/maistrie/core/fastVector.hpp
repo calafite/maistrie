@@ -1,5 +1,6 @@
 #pragma once
 
+#include "arena.hpp"
 #include "assert.hpp"
 #include <algorithm>
 #include <array>
@@ -15,14 +16,6 @@
         #include <version>
     #endif
 #endif
-
-namespace maistrie {
-    namespace arena {
-        extern char* pointer;
-        extern char* end;
-        extern bool active;
-    } // namespace arena
-} // namespace maistrie
 
 #if defined(__GNUC__) || defined(__clang__)
     #define MAISTRIE_UNLIKELY(x) __builtin_expect(!!(x), 0)
