@@ -34,10 +34,12 @@
 #include "io/io.hpp"
 
 // mathematics
+#include "maths/bits.hpp"
 #include "maths/fft.hpp"
 #include "maths/linearSieve.hpp"
 #include "maths/matrix.hpp"
 #include "maths/mint.hpp"
+#include "maths/ntt.hpp"
 #include "maths/sieve.hpp"
 
 // geometry
@@ -57,6 +59,7 @@
 
 // string algorithms
 #include "string/KnuthMorrisPratt.hpp"
+#include "string/rollingHash.hpp"
 #include "string/zAlgorithm.hpp"
 
 // utilities
