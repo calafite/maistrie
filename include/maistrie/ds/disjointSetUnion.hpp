@@ -2,8 +2,9 @@
 
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
-#include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <utility>
 
 namespace maistrie {
     namespace ds {
@@ -11,36 +12,37 @@ namespace maistrie {
         class DisjointSetUnion {
           private:
             size_t componentCount;
-            core::FastVector<size_t> parents;
-            core::FastVector<size_t> sizes;
+            core::FastVector<int32_t> data;
 
           public:
-            explicit DisjointSetUnion(size_t count)
-                : componentCount(count), parents(count), sizes(count, 1) {
-                for (size_t index = 0; index < count; ++index) {
-                    parents[index] = index;
-                }
-            }
+            explicit DisjointSetUnion(size_t count) : componentCount(count), data(count, -1) {}
 
             size_t find(size_t node) {
-                MAISTRIE_ASSERT(node < parents.size());
-                if (parents[node] == node)
-                    return node;
-                return parents[node] = find(parents[node]);
+                MAISTRIE_ASSERT(node < data.size());
+                size_t root = node;
+                while (data[root] >= 0) {
+                    root = static_cast<size_t>(data[root]);
+                }
+                while (node != root) {
+                    size_t next = static_cast<size_t>(data[node]);
+                    data[node] = static_cast<int32_t>(root);
+                    node = next;
+                }
+                return root;
             }
 
             bool merge(size_t first, size_t second) {
                 first = find(first);
                 second = find(second);
-                if (first == second)
+                if (first == second) {
                     return false;
-                if (sizes[first] < sizes[second])
+                }
+                if (data[first] > data[second]) {
                     std::swap(first, second);
-
-                parents[second] = first;
-                sizes[first] += sizes[second];
+                }
+                data[first] += data[second];
+                data[second] = static_cast<int32_t>(first);
                 --componentCount;
-
                 return true;
             }
 
@@ -49,7 +51,11 @@ namespace maistrie {
             }
 
             size_t size(size_t node) {
-                return sizes[find(node)];
+                return static_cast<size_t>(-data[find(node)]);
+            }
+
+            size_t components() const noexcept {
+                return componentCount;
             }
         };
 
