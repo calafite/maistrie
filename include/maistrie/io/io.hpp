@@ -3,6 +3,7 @@
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -16,17 +17,27 @@
     #define MAISTRIE_READ(buffer, size) _read(0, buffer, static_cast<unsigned int>(size))
     #define MAISTRIE_WRITE(buffer, size) _write(1, buffer, static_cast<unsigned int>(size))
 #else
+    #include <sys/mman.h>
+    #include <sys/stat.h>
     #include <unistd.h>
     #define MAISTRIE_READ(buffer, size) read(0, buffer, size)
     #define MAISTRIE_WRITE(buffer, size) write(1, buffer, size)
 #endif
 
-#if defined(__GNUC__) || defined(__clang__)
-    #define MAISTRIE_UNLIKELY(x) __builtin_expect(!!(x), 0)
-    #define MAISTRIE_LIKELY(x) __builtin_expect(!!(x), 1)
-#else
-    #define MAISTRIE_UNLIKELY(x) (x)
-    #define MAISTRIE_LIKELY(x) (x)
+#ifndef MAISTRIE_UNLIKELY
+    #if defined(__GNUC__) || defined(__clang__)
+        #define MAISTRIE_UNLIKELY(x) __builtin_expect(!!(x), 0)
+    #else
+        #define MAISTRIE_UNLIKELY(x) (x)
+    #endif
+#endif
+
+#ifndef MAISTRIE_LIKELY
+    #if defined(__GNUC__) || defined(__clang__)
+        #define MAISTRIE_LIKELY(x) __builtin_expect(!!(x), 1)
+    #else
+        #define MAISTRIE_LIKELY(x) (x)
+    #endif
 #endif
 
 namespace maistrie {
@@ -39,6 +50,7 @@ namespace maistrie {
             char buffer[BUFFER_SIZE];
             char* pointer = buffer;
             char numberLookupTable[200];
+            size_t precisionValue = 9;
 
           public:
             Printer() {
@@ -50,6 +62,10 @@ namespace maistrie {
 
             ~Printer() {
                 flush();
+            }
+
+            inline void setPrecision(size_t digits) noexcept {
+                precisionValue = digits > 18 ? 18 : digits;
             }
 
             inline void flush() {
@@ -128,6 +144,103 @@ namespace maistrie {
                 }
 
                 pointer = p;
+                return *this;
+            }
+
+            template <typename Type>
+            inline std::enable_if_t<std::is_floating_point_v<Type>, Printer&>
+            operator<<(Type value) {
+                if (MAISTRIE_UNLIKELY(std::isnan(value))) {
+                    return *this << "nan";
+                }
+                if (MAISTRIE_UNLIKELY(std::isinf(value))) {
+                    if (value < 0) {
+                        return *this << "-inf";
+                    }
+                    return *this << "inf";
+                }
+                if (std::signbit(value)) {
+                    putChar('-');
+                    value = -value;
+                }
+
+                long double ldValue = static_cast<long double>(value);
+                if (MAISTRIE_UNLIKELY(ldValue >= 1e18L)) {
+                    char formatBuffer[512];
+                    int length = std::snprintf(formatBuffer, sizeof(formatBuffer), "%.*Lf",
+                                               static_cast<int>(precisionValue), ldValue);
+                    if (length > 0 && static_cast<size_t>(length) < sizeof(formatBuffer)) {
+                        if (MAISTRIE_UNLIKELY(pointer + length >= buffer + BUFFER_SIZE)) {
+                            flush();
+                        }
+                        std::memcpy(pointer, formatBuffer, static_cast<size_t>(length));
+                        pointer += length;
+                    } else if (length > 0) {
+                        std::string fallback(static_cast<size_t>(length) + 1, '\0');
+                        std::snprintf(fallback.data(), fallback.size(), "%.*Lf",
+                                      static_cast<int>(precisionValue), ldValue);
+                        fallback.pop_back();
+                        *this << fallback;
+                    }
+                    return *this;
+                }
+
+                if (precisionValue == 0) {
+                    uint64_t rounded = static_cast<uint64_t>(std::round(ldValue));
+                    return *this << rounded;
+                }
+
+                static constexpr uint64_t powerOfTen[] = {1ULL,
+                                                          10ULL,
+                                                          100ULL,
+                                                          1000ULL,
+                                                          10000ULL,
+                                                          100000ULL,
+                                                          1000000ULL,
+                                                          10000000ULL,
+                                                          100000000ULL,
+                                                          1000000000ULL,
+                                                          10000000000ULL,
+                                                          100000000000ULL,
+                                                          1000000000000ULL,
+                                                          10000000000000ULL,
+                                                          100000000000000ULL,
+                                                          1000000000000000ULL,
+                                                          10000000000000000ULL,
+                                                          100000000000000000ULL,
+                                                          1000000000000000000ULL};
+
+                uint64_t intPart = static_cast<uint64_t>(ldValue);
+                uint64_t scale = powerOfTen[precisionValue];
+                uint64_t fracPart =
+                    static_cast<uint64_t>((ldValue - static_cast<long double>(intPart)) *
+                                              static_cast<long double>(scale) +
+                                          0.5L);
+                if (fracPart >= scale) {
+                    ++intPart;
+                    fracPart -= scale;
+                }
+
+                *this << intPart;
+
+                if (MAISTRIE_UNLIKELY(pointer + precisionValue + 1 >= buffer + BUFFER_SIZE)) {
+                    flush();
+                }
+                *pointer++ = '.';
+                char* p = pointer + precisionValue;
+                pointer = p;
+                size_t remaining = precisionValue;
+                while (remaining >= 2) {
+                    p -= 2;
+                    uint64_t remainder = fracPart % 100;
+                    fracPart /= 100;
+                    p[0] = numberLookupTable[remainder * 2];
+                    p[1] = numberLookupTable[remainder * 2 + 1];
+                    remaining -= 2;
+                }
+                if (remaining == 1) {
+                    *--p = static_cast<char>('0' + fracPart);
+                }
                 return *this;
             }
 
@@ -251,11 +364,59 @@ namespace maistrie {
             char* pointer = buffer;
             char* end = buffer;
             bool endOfFileFlag = false;
+            char* mappedData = nullptr;
+            size_t mappedSize = 0;
+            bool isMapped = false;
+
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+            static inline bool isEightDigits(const char* p) noexcept {
+                uint64_t chunk;
+                std::memcpy(&chunk, p, 8);
+                return (((chunk - 0x3030303030303030ULL) | (0x3939393939393939ULL - chunk)) &
+                        0x8080808080808080ULL) == 0;
+            }
+
+            static inline uint32_t parseEightDigits(const char* p) noexcept {
+                uint64_t chunk;
+                std::memcpy(&chunk, p, 8);
+                chunk = ((chunk & 0x0f0f0f0f0f0f0f0fULL) * 2561ULL) >> 8;
+                chunk = ((chunk & 0x00ff00ff00ff00ffULL) * 6553601ULL) >> 16;
+                return static_cast<uint32_t>(
+                    ((chunk & 0x0000ffff0000ffffULL) * 42949672960001ULL) >> 32);
+            }
+#endif
 
           public:
-            Scanner() = default;
+            Scanner() {
+#if !defined(_WIN32)
+                struct stat fileStat;
+                if (fstat(0, &fileStat) == 0 && S_ISREG(fileStat.st_mode) && fileStat.st_size > 0) {
+                    void* mapped = mmap(nullptr, static_cast<size_t>(fileStat.st_size), PROT_READ,
+                                        MAP_PRIVATE, 0, 0);
+                    if (mapped != MAP_FAILED) {
+                        mappedData = static_cast<char*>(mapped);
+                        mappedSize = static_cast<size_t>(fileStat.st_size);
+                        pointer = mappedData;
+                        end = mappedData + mappedSize;
+                        isMapped = true;
+                    }
+                }
+#endif
+            }
+
+            ~Scanner() {
+#if !defined(_WIN32)
+                if (isMapped && mappedData != nullptr) {
+                    munmap(mappedData, mappedSize);
+                }
+#endif
+            }
 
             inline bool reload() {
+                if (isMapped) {
+                    endOfFileFlag = true;
+                    return false;
+                }
                 out.flush();
                 int result = MAISTRIE_READ(buffer, BUFFER_SIZE);
                 if (result <= 0) {
@@ -307,25 +468,176 @@ namespace maistrie {
                     }
                 }
 
+                if (MAISTRIE_UNLIKELY(static_cast<unsigned char>(character - '0') >= 10)) {
+                    if (character != EOF)
+                        --pointer;
+                    return *this;
+                }
+
+                using UnsignedType = std::make_unsigned_t<Type>;
+                UnsignedType unsignedValue = 0;
+
                 if (MAISTRIE_LIKELY(end - pointer >= 32)) {
-                    value = character - '0';
+                    unsignedValue = static_cast<UnsignedType>(character - '0');
                     char* p = pointer;
-                    while (static_cast<unsigned char>(*p - '0') < 10) {
-                        value = value * 10 + (*p - '0');
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+                    if constexpr (sizeof(Type) >= 8) {
+                        if (isEightDigits(p)) {
+                            unsignedValue = unsignedValue * 100000000ULL + parseEightDigits(p);
+                            p += 8;
+                            if (isEightDigits(p)) {
+                                unsignedValue = unsignedValue * 100000000ULL + parseEightDigits(p);
+                                p += 8;
+                            }
+                        }
+                    } else if constexpr (sizeof(Type) == 4) {
+                        if (isEightDigits(p)) {
+                            unsignedValue = unsignedValue * 100000000U + parseEightDigits(p);
+                            p += 8;
+                        }
+                    }
+#endif
+                    while (p < end && static_cast<unsigned char>(*p - '0') < 10) {
+                        unsignedValue = static_cast<UnsignedType>(
+                            unsignedValue * 10 + static_cast<UnsignedType>(*p - '0'));
                         ++p;
                     }
                     pointer = p;
+                    if (MAISTRIE_UNLIKELY(p == end)) {
+                        for (character = getChar();
+                             static_cast<unsigned char>(character - '0') < 10;
+                             character = getChar()) {
+                            unsignedValue = static_cast<UnsignedType>(
+                                unsignedValue * 10 + static_cast<UnsignedType>(character - '0'));
+                        }
+                        if (character != EOF)
+                            --pointer;
+                    }
                 } else {
                     for (; static_cast<unsigned char>(character - '0') < 10;
                          character = getChar()) {
-                        value = value * 10 + (character - '0');
+                        unsignedValue = static_cast<UnsignedType>(
+                            unsignedValue * 10 + static_cast<UnsignedType>(character - '0'));
                     }
+                    if (character != EOF)
+                        --pointer;
                 }
 
                 if constexpr (std::is_signed_v<Type>) {
-                    if (negative)
-                        value = -value;
+                    value = negative ? static_cast<Type>(0 - unsignedValue)
+                                     : static_cast<Type>(unsignedValue);
+                } else {
+                    value = static_cast<Type>(unsignedValue);
                 }
+                return *this;
+            }
+
+            template <typename Type>
+            inline std::enable_if_t<std::is_floating_point_v<Type>, Scanner&>
+            operator>>(Type& value) {
+                value = static_cast<Type>(0);
+                int character = skipWhitespace();
+                if (MAISTRIE_UNLIKELY(character == EOF))
+                    return *this;
+
+                bool negative = false;
+                if (character == '-') {
+                    negative = true;
+                    character = getChar();
+                } else if (character == '+') {
+                    character = getChar();
+                }
+
+                uint64_t mantissa = 0;
+                int32_t significantDigits = 0;
+                int32_t decimalExponent = 0;
+                bool hasDigits = false;
+
+                while (static_cast<unsigned char>(character - '0') < 10) {
+                    hasDigits = true;
+                    uint32_t digit = static_cast<uint32_t>(character - '0');
+                    if (mantissa != 0 || digit != 0) {
+                        if (significantDigits < 18) {
+                            mantissa = mantissa * 10 + digit;
+                            ++significantDigits;
+                        } else {
+                            ++decimalExponent;
+                        }
+                    }
+                    character = getChar();
+                }
+
+                if (character == '.') {
+                    character = getChar();
+                    while (static_cast<unsigned char>(character - '0') < 10) {
+                        hasDigits = true;
+                        uint32_t digit = static_cast<uint32_t>(character - '0');
+                        if (mantissa != 0 || digit != 0) {
+                            if (significantDigits < 18) {
+                                mantissa = mantissa * 10 + digit;
+                                ++significantDigits;
+                                --decimalExponent;
+                            }
+                        } else {
+                            --decimalExponent;
+                        }
+                        character = getChar();
+                    }
+                }
+
+                if (MAISTRIE_UNLIKELY(!hasDigits)) {
+                    if (character != EOF)
+                        --pointer;
+                    return *this;
+                }
+
+                if (character == 'e' || character == 'E') {
+                    character = getChar();
+                    bool expNegative = false;
+                    if (character == '-') {
+                        expNegative = true;
+                        character = getChar();
+                    } else if (character == '+') {
+                        character = getChar();
+                    }
+                    int32_t expValue = 0;
+                    while (static_cast<unsigned char>(character - '0') < 10) {
+                        if (expValue < 100000) {
+                            expValue = expValue * 10 + (character - '0');
+                        }
+                        character = getChar();
+                    }
+                    decimalExponent += expNegative ? -expValue : expValue;
+                }
+
+                if (character != EOF)
+                    --pointer;
+
+                if (mantissa == 0) {
+                    value = negative ? -static_cast<Type>(0.0) : static_cast<Type>(0.0);
+                    return *this;
+                }
+
+                long double result = static_cast<long double>(mantissa);
+                if (decimalExponent != 0) {
+                    static constexpr long double positivePowers[] = {
+                        1e0L,  1e1L,  1e2L,  1e3L,  1e4L,  1e5L,  1e6L,  1e7L,
+                        1e8L,  1e9L,  1e10L, 1e11L, 1e12L, 1e13L, 1e14L, 1e15L,
+                        1e16L, 1e17L, 1e18L, 1e19L, 1e20L, 1e21L, 1e22L};
+                    if (decimalExponent > 0 && decimalExponent <= 22) {
+                        result *= positivePowers[decimalExponent];
+                    } else if (decimalExponent < 0 && decimalExponent >= -22) {
+                        result /= positivePowers[-decimalExponent];
+                    } else if (decimalExponent > 22) {
+                        result *= std::pow(static_cast<long double>(10.0L),
+                                           static_cast<long double>(decimalExponent));
+                    } else {
+                        result /= std::pow(static_cast<long double>(10.0L),
+                                           static_cast<long double>(-decimalExponent));
+                    }
+                }
+
+                value = negative ? -static_cast<Type>(result) : static_cast<Type>(result);
                 return *this;
             }
 
