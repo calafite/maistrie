@@ -14,6 +14,7 @@
 #include "container/priorityQueue.hpp"
 
 // dynamic programming
+#include "dp/convexHullTrick.hpp"
 #include "dp/knapsack.hpp"
 #include "dp/lcs.hpp"
 #include "dp/lis.hpp"
@@ -24,9 +25,11 @@
 #include "ds/compressedSparseRow.hpp"
 #include "ds/compressor.hpp"
 #include "ds/disjointSetUnion.hpp"
+#include "ds/disjointSparseTable.hpp"
 #include "ds/fenwickTree.hpp"
 #include "ds/heavyLightDecomposition.hpp"
 #include "ds/lazySegmentTree.hpp"
+#include "ds/liChaoTree.hpp"
 #include "ds/monotonicStack.hpp"
 #include "ds/segmentTree.hpp"
 #include "ds/sparseTable.hpp"
@@ -56,10 +59,12 @@
 // search algorithms
 #include "search/biconnected.hpp"
 #include "search/dijkstra.hpp"
+#include "search/dinic.hpp"
 #include "search/edgeEndpoint.hpp"
 #include "search/graphBFS.hpp"
 #include "search/graphDFS.hpp"
 #include "search/lowestCommonAncestor.hpp"
+#include "search/minCostMaxFlow.hpp"
 #include "search/stronglyConnected.hpp"
 #include "search/topologicalSort.hpp"
 #include "search/treeBFS.hpp"
@@ -68,7 +73,10 @@
 
 // string algorithms
 #include "string/KnuthMorrisPratt.hpp"
+#include "string/ahoCorasick.hpp"
+#include "string/manacher.hpp"
 #include "string/rollingHash.hpp"
+#include "string/suffixArray.hpp"
 #include "string/zAlgorithm.hpp"
 
 // utilities
