@@ -2,42 +2,49 @@
 Language: Cpp
 
 BasedOnStyle: LLVM
-
 Standard: Latest
 
 IndentWidth: 4
 TabWidth: 4
 UseTab: Never
+ContinuationIndentWidth: 4
 
-NamespaceIndentation: All
+ColumnLimit: 100
+
+NamespaceIndentation: Inner
+AccessModifierOffset: -4
 IndentPPDirectives: BeforeHash
 
 BreakBeforeBraces: Attach
+AlwaysBreakTemplateDeclarations: Yes
 
-AllowShortIfStatementsOnASingleLine: false
+AlignAfterOpenBracket: BlockIndent
+BinPackArguments: false
+BinPackParameters: false
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+PenaltyReturnTypeOnItsOwnLine: 200
+
+BreakConstructorInitializers: AfterColon
+PackConstructorInitializers: NextLine
+ConstructorInitializerIndentWidth: 4
+
+BreakBeforeBinaryOperators: NonAssignment
+AlignOperands: DontAlign
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
+
+AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 AllowShortBlocksOnASingleLine: Empty
 AllowShortFunctionsOnASingleLine: Empty
 
 PointerAlignment: Left
 ReferenceAlignment: Left
-
 SpaceBeforeParens: ControlStatements
-
 SpacesInAngles: Never
-
-AlignConsecutiveAssignments: false
-AlignConsecutiveDeclarations: false
-AlignOperands: false
-
-BinPackArguments: true
-BinPackParameters: true
-
-SortIncludes: true
-
-ColumnLimit: 100
-
 Cpp11BracedListStyle: true
 
+SortIncludes: CaseSensitive
 FixNamespaceComments: true
 ...

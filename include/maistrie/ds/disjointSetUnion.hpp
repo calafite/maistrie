@@ -7,57 +7,57 @@
 #include <utility>
 
 namespace maistrie {
-    namespace ds {
+namespace ds {
 
-        class DisjointSetUnion {
-          private:
-            size_t componentCount;
-            core::FastVector<int32_t> data;
+    class DisjointSetUnion {
+    private:
+        size_t componentCount;
+        core::FastVector<int32_t> data;
 
-          public:
-            explicit DisjointSetUnion(size_t count) : componentCount(count), data(count, -1) {}
+    public:
+        explicit DisjointSetUnion(size_t count) : componentCount(count), data(count, -1) {}
 
-            size_t find(size_t node) {
-                MAISTRIE_ASSERT(node < data.size());
-                size_t root = node;
-                while (data[root] >= 0) {
-                    root = static_cast<size_t>(data[root]);
-                }
-                while (node != root) {
-                    size_t next = static_cast<size_t>(data[node]);
-                    data[node] = static_cast<int32_t>(root);
-                    node = next;
-                }
-                return root;
+        size_t find(size_t node) {
+            MAISTRIE_ASSERT(node < data.size());
+            size_t root = node;
+            while (data[root] >= 0) {
+                root = static_cast<size_t>(data[root]);
             }
-
-            bool merge(size_t first, size_t second) {
-                first = find(first);
-                second = find(second);
-                if (first == second) {
-                    return false;
-                }
-                if (data[first] > data[second]) {
-                    std::swap(first, second);
-                }
-                data[first] += data[second];
-                data[second] = static_cast<int32_t>(first);
-                --componentCount;
-                return true;
+            while (node != root) {
+                size_t next = static_cast<size_t>(data[node]);
+                data[node] = static_cast<int32_t>(root);
+                node = next;
             }
+            return root;
+        }
 
-            bool same(size_t first, size_t second) {
-                return find(first) == find(second);
+        bool merge(size_t first, size_t second) {
+            first = find(first);
+            second = find(second);
+            if (first == second) {
+                return false;
             }
-
-            size_t size(size_t node) {
-                return static_cast<size_t>(-data[find(node)]);
+            if (data[first] > data[second]) {
+                std::swap(first, second);
             }
+            data[first] += data[second];
+            data[second] = static_cast<int32_t>(first);
+            --componentCount;
+            return true;
+        }
 
-            size_t components() const noexcept {
-                return componentCount;
-            }
-        };
+        bool same(size_t first, size_t second) {
+            return find(first) == find(second);
+        }
 
-    } // namespace ds
+        size_t size(size_t node) {
+            return static_cast<size_t>(-data[find(node)]);
+        }
+
+        size_t components() const noexcept {
+            return componentCount;
+        }
+    };
+
+} // namespace ds
 } // namespace maistrie
