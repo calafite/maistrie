@@ -2,6 +2,7 @@
 
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
+#include "../maths/bits.hpp"
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -381,17 +382,18 @@ namespace io {
         bool isMapped = false;
 
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-        static inline bool isEightDigits(const char* p) noexcept {
+        static inline uint64_t loadEight(const char* value) noexcept {
             uint64_t chunk;
-            std::memcpy(&chunk, p, 8);
-            return (((chunk - 0x3030303030303030ULL) | (0x3939393939393939ULL - chunk))
-                    & 0x8080808080808080ULL)
-                == 0;
+            std::memcpy(&chunk, value, 8);
+            return chunk;
         }
 
-        static inline uint32_t parseEightDigits(const char* p) noexcept {
-            uint64_t chunk;
-            std::memcpy(&chunk, p, 8);
+        static inline uint64_t markNonDigits(uint64_t chunk) noexcept {
+            return ((chunk + 0x4646464646464646ULL) | (chunk - 0x3030303030303030ULL))
+                & 0x8080808080808080ULL;
+        }
+
+        static inline uint32_t parseEightDigits(uint64_t chunk) noexcept {
             chunk = ((chunk & 0x0f0f0f0f0f0f0f0fULL) * 2561ULL) >> 8;
             chunk = ((chunk & 0x00ff00ff00ff00ffULL) * 6553601ULL) >> 16;
             return static_cast<uint32_t>(
@@ -501,19 +503,52 @@ namespace io {
                 unsignedValue = static_cast<UnsignedType>(character - '0');
                 char* p = pointer;
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+                static constexpr uint32_t powersOfTen[9] =
+                    {1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000};
                 if constexpr (sizeof(Type) >= 8) {
-                    if (isEightDigits(p)) {
-                        unsignedValue = unsignedValue * 100000000ULL + parseEightDigits(p);
+                    uint64_t chunk = loadEight(p);
+                    uint64_t nonDigits = markNonDigits(chunk);
+                    if (nonDigits == 0) {
+                        unsignedValue = unsignedValue * 100000000ULL + parseEightDigits(chunk);
                         p += 8;
-                        if (isEightDigits(p)) {
-                            unsignedValue = unsignedValue * 100000000ULL + parseEightDigits(p);
+                        chunk = loadEight(p);
+                        nonDigits = markNonDigits(chunk);
+                        if (nonDigits == 0) {
+                            unsignedValue = unsignedValue * 100000000ULL + parseEightDigits(chunk);
                             p += 8;
+                        } else {
+                            uint32_t digitCount =
+                                static_cast<uint32_t>(mathematics::countTrailingZeros(nonDigits))
+                                >> 3;
+                            if (digitCount != 0) {
+                                unsignedValue = unsignedValue * powersOfTen[digitCount]
+                                    + parseEightDigits(chunk << (64 - digitCount * 8));
+                                p += digitCount;
+                            }
+                        }
+                    } else {
+                        uint32_t digitCount =
+                            static_cast<uint32_t>(mathematics::countTrailingZeros(nonDigits)) >> 3;
+                        if (digitCount != 0) {
+                            unsignedValue = unsignedValue * powersOfTen[digitCount]
+                                + parseEightDigits(chunk << (64 - digitCount * 8));
+                            p += digitCount;
                         }
                     }
                 } else if constexpr (sizeof(Type) == 4) {
-                    if (isEightDigits(p)) {
-                        unsignedValue = unsignedValue * 100000000U + parseEightDigits(p);
+                    uint64_t chunk = loadEight(p);
+                    uint64_t nonDigits = markNonDigits(chunk);
+                    if (nonDigits == 0) {
+                        unsignedValue = unsignedValue * 100000000U + parseEightDigits(chunk);
                         p += 8;
+                    } else {
+                        uint32_t digitCount =
+                            static_cast<uint32_t>(mathematics::countTrailingZeros(nonDigits)) >> 3;
+                        if (digitCount != 0) {
+                            unsignedValue = unsignedValue * powersOfTen[digitCount]
+                                + parseEightDigits(chunk << (64 - digitCount * 8));
+                            p += digitCount;
+                        }
                     }
                 }
 #endif
