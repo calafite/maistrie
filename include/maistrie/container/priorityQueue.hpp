@@ -3,8 +3,10 @@
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <initializer_list>
+#include <memory>
 #include <utility>
 
 namespace maistrie {
@@ -63,6 +65,12 @@ namespace container {
             data[hole] = std::move(value);
         }
 
+        inline bool aliasesData(const Type& value) const {
+            uintptr_t address = reinterpret_cast<uintptr_t>(std::addressof(value));
+            uintptr_t start = reinterpret_cast<uintptr_t>(data.data());
+            return address >= start && address < start + data.size() * sizeof(Type);
+        }
+
         inline void heapify() {
             size_t count = data.size();
             if (count < 2) {
@@ -116,24 +124,46 @@ namespace container {
 
         inline void push(const Type& value) {
             size_t index = data.size();
-            if (index == 0 || !compare(data[(index - 1) / ARITY], value)) {
+            if (index == 0) {
                 data.pushBack(value);
                 return;
             }
-            Type hole = std::move(data[(index - 1) / ARITY]);
+            size_t parent = (index - 1) / ARITY;
+            if (!compare(data[parent], value)) {
+                if (MAISTRIE_UNLIKELY(index == data.capacity() && aliasesData(value))) {
+                    Type inserted(value);
+                    data.pushBack(std::move(inserted));
+                } else {
+                    data.pushBack(value);
+                }
+                return;
+            }
+            Type inserted(value);
+            Type hole = std::move(data[parent]);
             data.pushBack(std::move(hole));
-            siftUp((index - 1) / ARITY, Type(value));
+            siftUp(parent, std::move(inserted));
         }
 
         inline void push(Type&& value) {
             size_t index = data.size();
-            if (index == 0 || !compare(data[(index - 1) / ARITY], value)) {
+            if (index == 0) {
                 data.pushBack(std::move(value));
                 return;
             }
-            Type hole = std::move(data[(index - 1) / ARITY]);
+            size_t parent = (index - 1) / ARITY;
+            if (!compare(data[parent], value)) {
+                if (MAISTRIE_UNLIKELY(index == data.capacity() && aliasesData(value))) {
+                    Type inserted(std::move(value));
+                    data.pushBack(std::move(inserted));
+                } else {
+                    data.pushBack(std::move(value));
+                }
+                return;
+            }
+            Type inserted(std::move(value));
+            Type hole = std::move(data[parent]);
             data.pushBack(std::move(hole));
-            siftUp((index - 1) / ARITY, std::move(value));
+            siftUp(parent, std::move(inserted));
         }
 
         template <typename... Args>
