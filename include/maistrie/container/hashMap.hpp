@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <type_traits>
 #include <utility>
 
 #ifndef MAISTRIE_UNLIKELY
@@ -66,17 +67,26 @@ namespace container {
         };
 
     private:
+        static constexpr uint32_t DISTANCE_MASK = 0x00FFFFFFU;
+        static constexpr uint32_t EPOCH_STEP = 0x01000000U;
+        static constexpr uint32_t EPOCH_LIMIT = 0xFF000000U;
+
         size_t capacityValue;
         size_t maskValue;
         uint32_t shiftValue;
         size_t sizeValue;
-        uint32_t currentEpoch;
         uint32_t epochTag;
         core::FastVector<Entry> table;
         HashFunction hasher;
 
         inline size_t bucketIndex(const KeyType& key) const {
-            return static_cast<size_t>(static_cast<uint64_t>(hasher(key)) >> shiftValue);
+            if constexpr (std::is_same_v<HashFunction, CustomHash<KeyType>>) {
+                return static_cast<size_t>(static_cast<uint64_t>(hasher(key)) >> shiftValue);
+            } else {
+                return static_cast<size_t>(
+                    (static_cast<uint64_t>(hasher(key)) * 0x9e3779b97f4a7c15ULL) >> shiftValue
+                );
+            }
         }
 
         void setCapacityMetrics(size_t minimumCapacity) {
@@ -98,7 +108,7 @@ namespace container {
                     std::swap(value, table[position].value);
                     uint32_t displacedTag = table[position].tag;
                     table[position].tag = probeTag;
-                    probeTag = epochTag | (displacedTag & 0xFFU);
+                    probeTag = epochTag | (displacedTag & DISTANCE_MASK);
                 }
                 position = (position + 1) & maskValue;
                 ++probeTag;
@@ -135,7 +145,7 @@ namespace container {
                     table[position].key = std::forward<KeyArgument>(key);
                     table[position].value = ValueType();
                     table[position].tag = probeTag;
-                    probeTag = epochTag | (entryTag & 0xFFU);
+                    probeTag = epochTag | (entryTag & DISTANCE_MASK);
                     ++sizeValue;
                     pushDisplaced(
                         (position + 1) & maskValue,
@@ -157,12 +167,11 @@ namespace container {
 
             setCapacityMetrics(newCapacity);
             table.assign(capacityValue, Entry());
-            currentEpoch = 1;
-            epochTag = currentEpoch << 8;
+            epochTag = EPOCH_STEP;
             sizeValue = 0;
 
             for (size_t index = 0; index < oldCapacity; ++index) {
-                if ((oldTable[index].tag & 0xFFFFFF00U) == oldEpochTag) {
+                if ((oldTable[index].tag & ~DISTANCE_MASK) == oldEpochTag) {
                     size_t position = bucketIndex(oldTable[index].key);
                     pushDisplaced(
                         position,
@@ -192,8 +201,7 @@ namespace container {
         }
 
     public:
-        HashMap(size_t initialCapacity = 16) : sizeValue(0), currentEpoch(1) {
-            epochTag = currentEpoch << 8;
+        HashMap(size_t initialCapacity = 16) : sizeValue(0), epochTag(EPOCH_STEP) {
             setCapacityMetrics(initialCapacity);
             table.resize(capacityValue);
         }
@@ -262,14 +270,14 @@ namespace container {
 
         void clear() noexcept {
             sizeValue = 0;
-            ++currentEpoch;
-            if (MAISTRIE_UNLIKELY(currentEpoch >= (1U << 24))) {
+            if (MAISTRIE_UNLIKELY(epochTag == EPOCH_LIMIT)) {
                 for (size_t index = 0; index < capacityValue; ++index) {
                     table[index].tag = 0;
                 }
-                currentEpoch = 1;
+                epochTag = EPOCH_STEP;
+            } else {
+                epochTag += EPOCH_STEP;
             }
-            epochTag = currentEpoch << 8;
         }
     };
 
