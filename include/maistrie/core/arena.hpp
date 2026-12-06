@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assert.hpp"
 #include <cstdint>
 #include <cstdlib>
 
@@ -26,6 +27,7 @@ namespace arena {
     inline char* pointer = nullptr;
     inline char* end = nullptr;
     inline bool active = false;
+    inline size_t scopeDepth = 0;
 
     inline uintptr_t min_address = UINTPTR_MAX;
     inline uintptr_t max_address = 0;
@@ -38,12 +40,12 @@ namespace arena {
             size = minimum;
 
         Chunk* chunk = static_cast<Chunk*>(std::malloc(sizeof(Chunk) + size));
-        chunk->next = nullptr;
+        chunk->next = current ? current->next : nullptr;
         chunk->size = size;
 
         if (current)
             current->next = chunk;
-        if (!head)
+        else
             head = chunk;
         current = chunk;
 
@@ -104,11 +106,16 @@ namespace arena {
     class ScopedArena {
     public:
         ScopedArena() {
-            active = true;
+            if (scopeDepth++ == 0) {
+                active = true;
+            }
         }
         ~ScopedArena() {
-            active = false;
-            reset();
+            MAISTRIE_ASSERT(scopeDepth > 0);
+            if (--scopeDepth == 0) {
+                active = false;
+                reset();
+            }
         }
     };
 } // namespace arena
