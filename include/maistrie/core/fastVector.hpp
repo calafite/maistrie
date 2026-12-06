@@ -375,7 +375,8 @@ namespace core {
         size_t capacityValue = 0;
 
         [[gnu::noinline]] void grow(size_t minimumCapacity = 0) {
-            size_t newCapacity = capacityValue == 0 ? 4 : capacityValue * 2;
+            size_t newCapacity =
+                capacityValue == 0 ? std::max<size_t>(4, 32 / sizeof(Type)) : capacityValue * 2;
             if (newCapacity < minimumCapacity)
                 newCapacity = minimumCapacity;
 
