@@ -61,6 +61,22 @@ namespace container {
         size_t capacityValue = 0;
         size_t maskValue = 0;
 
+        template <typename... Args>
+        [[gnu::noinline]] void growAndEmplaceBack(Args&&... arguments) {
+            Type value(std::forward<Args>(arguments)...);
+            grow();
+            new (&data[tailValue & maskValue]) Type(std::move(value));
+            ++tailValue;
+        }
+
+        template <typename... Args>
+        [[gnu::noinline]] void growAndEmplaceFront(Args&&... arguments) {
+            Type value(std::forward<Args>(arguments)...);
+            grow();
+            --headValue;
+            new (&data[headValue & maskValue]) Type(std::move(value));
+        }
+
     public:
         template <bool Const>
         class IteratorImpl {
@@ -339,45 +355,57 @@ namespace container {
         }
 
         inline void pushBack(const Type& value) {
-            if (MAISTRIE_UNLIKELY(size() == capacityValue))
-                grow();
+            if (MAISTRIE_UNLIKELY(size() == capacityValue)) {
+                growAndEmplaceBack(value);
+                return;
+            }
             new (&data[tailValue & maskValue]) Type(value);
             ++tailValue;
         }
 
         inline void pushBack(Type&& value) {
-            if (MAISTRIE_UNLIKELY(size() == capacityValue))
-                grow();
+            if (MAISTRIE_UNLIKELY(size() == capacityValue)) {
+                growAndEmplaceBack(std::move(value));
+                return;
+            }
             new (&data[tailValue & maskValue]) Type(std::move(value));
             ++tailValue;
         }
 
         inline void pushFront(const Type& value) {
-            if (MAISTRIE_UNLIKELY(size() == capacityValue))
-                grow();
+            if (MAISTRIE_UNLIKELY(size() == capacityValue)) {
+                growAndEmplaceFront(value);
+                return;
+            }
             --headValue;
             new (&data[headValue & maskValue]) Type(value);
         }
 
         inline void pushFront(Type&& value) {
-            if (MAISTRIE_UNLIKELY(size() == capacityValue))
-                grow();
+            if (MAISTRIE_UNLIKELY(size() == capacityValue)) {
+                growAndEmplaceFront(std::move(value));
+                return;
+            }
             --headValue;
             new (&data[headValue & maskValue]) Type(std::move(value));
         }
 
         template <typename... Args>
         inline void emplaceBack(Args&&... arguments) {
-            if (MAISTRIE_UNLIKELY(size() == capacityValue))
-                grow();
+            if (MAISTRIE_UNLIKELY(size() == capacityValue)) {
+                growAndEmplaceBack(std::forward<Args>(arguments)...);
+                return;
+            }
             new (&data[tailValue & maskValue]) Type(std::forward<Args>(arguments)...);
             ++tailValue;
         }
 
         template <typename... Args>
         inline void emplaceFront(Args&&... arguments) {
-            if (MAISTRIE_UNLIKELY(size() == capacityValue))
-                grow();
+            if (MAISTRIE_UNLIKELY(size() == capacityValue)) {
+                growAndEmplaceFront(std::forward<Args>(arguments)...);
+                return;
+            }
             --headValue;
             new (&data[headValue & maskValue]) Type(std::forward<Args>(arguments)...);
         }
