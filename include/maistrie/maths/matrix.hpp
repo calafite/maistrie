@@ -3,6 +3,7 @@
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "../io/io.hpp"
+#include "mint.hpp"
 #include <cstddef>
 #include <initializer_list>
 #include <type_traits>
@@ -10,6 +11,49 @@
 
 namespace maistrie {
 namespace mathematics {
+
+    template <typename Type>
+    class MatrixElementOps {
+    public:
+        static constexpr bool isModular = false;
+        static constexpr bool directRaw = false;
+    };
+
+    template <uint32_t Mod>
+    class MatrixElementOps<Modular<Mod>> {
+    public:
+        static constexpr bool isModular = Mod < (1u << 31);
+        static constexpr uint32_t modulus = Mod;
+        static constexpr size_t accumulateLimit =
+            ((uint64_t(1) << 63) - 1) / (static_cast<uint64_t>(Mod) * Mod);
+
+        static constexpr bool directRaw = true;
+
+        inline static uint32_t toPlain(const Modular<Mod>& value) {
+            return value.val();
+        }
+        inline static Modular<Mod> fromPlain(uint32_t value) {
+            return Modular<Mod>(value);
+        }
+    };
+
+    template <uint32_t Mod>
+    class MatrixElementOps<MontgomeryModular<Mod>> {
+    public:
+        static constexpr bool isModular = true;
+        static constexpr uint32_t modulus = Mod;
+        static constexpr size_t accumulateLimit =
+            ((uint64_t(1) << 63) - 1) / (static_cast<uint64_t>(Mod) * Mod);
+
+        static constexpr bool directRaw = false;
+
+        inline static uint32_t toPlain(const MontgomeryModular<Mod>& value) {
+            return value.val();
+        }
+        inline static MontgomeryModular<Mod> fromPlain(uint32_t value) {
+            return MontgomeryModular<Mod>(value);
+        }
+    };
 
     template <typename Type>
     class Matrix {
@@ -127,16 +171,7 @@ namespace mathematics {
         Matrix operator*(const Matrix& other) const {
             MAISTRIE_ASSERT(colsValue == other.rowsValue);
             Matrix result(rowsValue, other.colsValue, Type(0));
-            for (size_t i = 0; i < rowsValue; ++i) {
-                for (size_t k = 0; k < colsValue; ++k) {
-                    Type temp = (*this)[i][k];
-                    if (temp == Type(0))
-                        continue;
-                    for (size_t j = 0; j < other.colsValue; ++j) {
-                        result[i][j] = result[i][j] + temp * other[k][j];
-                    }
-                }
-            }
+            multiplyInto(*this, other, result);
             return result;
         }
 
@@ -166,12 +201,23 @@ namespace mathematics {
         [[nodiscard]] Matrix power(long long exponent) const {
             MAISTRIE_ASSERT(rowsValue == colsValue);
             Matrix result = identity(rowsValue);
+            if (exponent <= 0) {
+                return result;
+            }
             Matrix base = *this;
-            while (exponent > 0) {
-                if (exponent & 1)
-                    result *= base;
-                base *= base;
+            Matrix bufferA(rowsValue, rowsValue, Type(0));
+            Matrix bufferB(rowsValue, rowsValue, Type(0));
+            while (true) {
+                if (exponent & 1) {
+                    multiplyInto(result, base, bufferA);
+                    std::swap(result.data, bufferA.data);
+                }
                 exponent >>= 1;
+                if (exponent == 0) {
+                    break;
+                }
+                multiplyInto(base, base, bufferB);
+                std::swap(base.data, bufferB.data);
             }
             return result;
         }
@@ -283,6 +329,100 @@ namespace mathematics {
         }
 
     private:
+        static void multiplyInto(const Matrix& left, const Matrix& right, Matrix& out) {
+            size_t leftCols = left.colsValue;
+            size_t rightCols = right.colsValue;
+            if constexpr (MatrixElementOps<Type>::isModular) {
+                if (leftCols * rightCols < 64) {
+                    multiplyGeneric(left, right, out);
+                    return;
+                }
+                using Ops = MatrixElementOps<Type>;
+                constexpr uint32_t Mod = Ops::modulus;
+                constexpr size_t limit = Ops::accumulateLimit > 0 ? Ops::accumulateLimit : 1;
+
+                core::FastVector<uint32_t> rightPlain;
+                core::FastVector<uint32_t> leftScratch;
+                if constexpr (!Ops::directRaw) {
+                    rightPlain = core::FastVector<uint32_t>(leftCols * rightCols);
+                    for (size_t index = 0; index < leftCols * rightCols; ++index) {
+                        rightPlain[index] = Ops::toPlain(right.data[index]);
+                    }
+                    leftScratch = core::FastVector<uint32_t>(leftCols);
+                }
+                core::FastVector<uint64_t> sums(rightCols);
+
+                for (size_t i = 0; i < left.rowsValue; ++i) {
+                    std::memset(sums.data(), 0, rightCols * sizeof(uint64_t));
+                    const uint32_t* leftRow;
+                    if constexpr (Ops::directRaw) {
+                        leftRow = reinterpret_cast<const uint32_t*>(left[i]);
+                    } else {
+                        for (size_t k = 0; k < leftCols; ++k) {
+                            leftScratch[k] = Ops::toPlain(left[i][k]);
+                        }
+                        leftRow = leftScratch.data();
+                    }
+                    size_t k = 0;
+                    while (k < leftCols) {
+                        size_t chunkEnd = k + limit;
+                        if (chunkEnd > leftCols) {
+                            chunkEnd = leftCols;
+                        }
+                        bool anyTerm = false;
+                        for (; k < chunkEnd; ++k) {
+                            uint32_t factor = leftRow[k];
+                            if (factor == 0) {
+                                continue;
+                            }
+                            anyTerm = true;
+                            const uint32_t* rightRow;
+                            if constexpr (Ops::directRaw) {
+                                rightRow = reinterpret_cast<const uint32_t*>(right[k]);
+                            } else {
+                                rightRow = rightPlain.data() + k * rightCols;
+                            }
+                            uint64_t* sumsRow = sums.data();
+                            for (size_t j = 0; j < rightCols; ++j) {
+                                sumsRow[j] += static_cast<uint64_t>(factor) * rightRow[j];
+                            }
+                        }
+                        if (anyTerm) {
+                            uint64_t* sumsRow = sums.data();
+                            for (size_t j = 0; j < rightCols; ++j) {
+                                sumsRow[j] %= Mod;
+                            }
+                        }
+                    }
+                    Type* outRow = out[i];
+                    for (size_t j = 0; j < rightCols; ++j) {
+                        outRow[j] = Ops::fromPlain(sums[j]);
+                    }
+                }
+            } else {
+                multiplyGeneric(left, right, out);
+            }
+        }
+
+        static void multiplyGeneric(const Matrix& left, const Matrix& right, Matrix& out) {
+            size_t leftCols = left.colsValue;
+            size_t rightCols = right.colsValue;
+            for (size_t i = 0; i < left.rowsValue; ++i) {
+                Type* outRow = out[i];
+                for (size_t j = 0; j < rightCols; ++j) {
+                    outRow[j] = Type(0);
+                }
+                for (size_t k = 0; k < leftCols; ++k) {
+                    Type temp = left[i][k];
+                    if (temp == Type(0))
+                        continue;
+                    for (size_t j = 0; j < rightCols; ++j) {
+                        outRow[j] = outRow[j] + temp * right[k][j];
+                    }
+                }
+            }
+        }
+
         [[nodiscard]] Type determinantImpl(std::true_type) const {
             MAISTRIE_ASSERT(rowsValue == colsValue && "Matrix must be square.");
             if (rowsValue == 0)
