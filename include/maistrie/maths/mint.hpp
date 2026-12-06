@@ -222,6 +222,18 @@ namespace mathematics {
             return result;
         }
 
+        constexpr uint32_t rawValue() const noexcept {
+            return value;
+        }
+
+        static constexpr uint32_t rawOne() noexcept {
+            return ONE;
+        }
+
+        static constexpr uint32_t reduceProduct(uint64_t product) noexcept {
+            return reduce(product);
+        }
+
         template <typename Type, typename = std::enable_if_t<std::is_integral_v<Type>>>
         constexpr MontgomeryModular(Type initialValue) noexcept : value(0) {
             using UnsignedType = std::make_unsigned_t<Type>;
