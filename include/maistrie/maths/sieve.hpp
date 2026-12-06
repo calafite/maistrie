@@ -20,9 +20,59 @@ namespace mathematics {
         );
 
     private:
+        static constexpr Type LARGE_LIMIT = Type(1) << 20;
+        static constexpr size_t BLOCK_SIZE = size_t(1) << 18;
+
         Type limit;
         core::FastVector<uint64_t> compositeBits;
         core::FastVector<int> primes;
+
+        void markBlocked() {
+            uint64_t limitValue = static_cast<uint64_t>(limit);
+            uint64_t squareRoot =
+                static_cast<uint64_t>(std::sqrt(static_cast<long double>(limitValue)));
+            while (squareRoot > limitValue / squareRoot) {
+                --squareRoot;
+            }
+            while (squareRoot + 1 <= limitValue / (squareRoot + 1)) {
+                ++squareRoot;
+            }
+
+            core::FastVector<uint8_t> baseComposite((squareRoot >> 1) + 1, uint8_t(0));
+            core::FastVector<Type> sievingPrimes;
+            for (uint64_t candidate = 3; candidate <= squareRoot; candidate += 2) {
+                if (baseComposite[candidate >> 1] == 0) {
+                    sievingPrimes.pushBack(static_cast<Type>(candidate));
+                    for (uint64_t multiple = candidate * candidate; multiple <= squareRoot;
+                         multiple += candidate << 1) {
+                        baseComposite[multiple >> 1] = 1;
+                    }
+                }
+            }
+
+            core::FastVector<size_t> nextComposite(sievingPrimes.size());
+            for (size_t primeIndex = 0; primeIndex < sievingPrimes.size(); ++primeIndex) {
+                uint64_t prime = static_cast<uint64_t>(sievingPrimes[primeIndex]);
+                nextComposite[primeIndex] = static_cast<size_t>((prime * prime) >> 1);
+            }
+
+            size_t maxHalf = static_cast<size_t>(limit >> 1);
+            for (size_t blockBegin = 1; blockBegin <= maxHalf; blockBegin += BLOCK_SIZE) {
+                size_t blockEnd = std::min(blockBegin + BLOCK_SIZE, maxHalf + 1);
+                for (size_t primeIndex = 0; primeIndex < sievingPrimes.size(); ++primeIndex) {
+                    size_t half = nextComposite[primeIndex];
+                    if (half >= blockEnd) {
+                        continue;
+                    }
+                    size_t step = static_cast<size_t>(sievingPrimes[primeIndex]);
+                    do {
+                        compositeBits[half >> 6] |= uint64_t(1) << (half & 63);
+                        half += step;
+                    } while (half < blockEnd);
+                    nextComposite[primeIndex] = half;
+                }
+            }
+        }
 
     public:
         Sieve(Type limit) :
@@ -32,17 +82,22 @@ namespace mathematics {
                 compositeBits[0] |= 1ULL;
             }
 
-            for (Type prime = 3; static_cast<long long>(prime) * prime <= this->limit; prime += 2) {
-                size_t halfPrime = static_cast<size_t>(prime >> 1);
-                if ((compositeBits[halfPrime >> 6] & (1ULL << (halfPrime & 63))) == 0) {
-                    long long step = static_cast<long long>(prime) * 2;
-                    for (long long multiple = static_cast<long long>(prime) * prime;
-                         multiple <= this->limit;
-                         multiple += step) {
-                        size_t half = static_cast<size_t>(multiple >> 1);
-                        compositeBits[half >> 6] |= (1ULL << (half & 63));
+            if (this->limit < LARGE_LIMIT) {
+                for (Type prime = 3; static_cast<long long>(prime) * prime <= this->limit;
+                     prime += 2) {
+                    size_t halfPrime = static_cast<size_t>(prime >> 1);
+                    if ((compositeBits[halfPrime >> 6] & (1ULL << (halfPrime & 63))) == 0) {
+                        long long step = static_cast<long long>(prime) * 2;
+                        for (long long multiple = static_cast<long long>(prime) * prime;
+                             multiple <= this->limit;
+                             multiple += step) {
+                            size_t half = static_cast<size_t>(multiple >> 1);
+                            compositeBits[half >> 6] |= (1ULL << (half & 63));
+                        }
                     }
                 }
+            } else {
+                markBlocked();
             }
 
             if (this->limit >= 2) {
