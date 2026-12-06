@@ -40,9 +40,6 @@ namespace container {
         }
 
         size_t operator()(const Type& value) const {
-            static const uint64_t fixedRandom =
-                std::chrono::steady_clock::now().time_since_epoch().count();
-
             if constexpr (IsPair<Type>::value) {
                 size_t seed = std::hash<typename Type::first_type>{}(value.first);
                 seed ^= std::hash<typename Type::second_type>{}(value.second) + 0x9e3779b9
@@ -52,6 +49,10 @@ namespace container {
                 return splitMix64(std::hash<Type>{}(value) + fixedRandom);
             }
         }
+
+    private:
+        inline static const uint64_t fixedRandom =
+            static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
     };
 
     template <typename KeyType, typename ValueType, typename HashFunction = CustomHash<KeyType>>
@@ -61,8 +62,7 @@ namespace container {
         public:
             KeyType key;
             ValueType value;
-            uint32_t version = 0;
-            uint32_t distance = 0;
+            uint32_t tag = 0;
         };
 
     private:
@@ -71,13 +71,12 @@ namespace container {
         uint32_t shiftValue;
         size_t sizeValue;
         uint32_t currentEpoch;
+        uint32_t epochTag;
         core::FastVector<Entry> table;
         HashFunction hasher;
 
         inline size_t bucketIndex(const KeyType& key) const {
-            return static_cast<size_t>(
-                (static_cast<uint64_t>(hasher(key)) * 0x9e3779b97f4a7c15ULL) >> shiftValue
-            );
+            return static_cast<size_t>(static_cast<uint64_t>(hasher(key)) >> shiftValue);
         }
 
         void setCapacityMetrics(size_t minimumCapacity) {
@@ -92,20 +91,21 @@ namespace container {
             shiftValue = 64 - log2Capacity;
         }
 
-        void pushDisplaced(size_t position, KeyType key, ValueType value, uint32_t dist) {
-            while (table[position].version == currentEpoch) {
-                if (table[position].distance < dist) {
+        void pushDisplaced(size_t position, KeyType key, ValueType value, uint32_t probeTag) {
+            while (table[position].tag >= epochTag) {
+                if (table[position].tag < probeTag) {
                     std::swap(key, table[position].key);
                     std::swap(value, table[position].value);
-                    std::swap(dist, table[position].distance);
+                    uint32_t displacedTag = table[position].tag;
+                    table[position].tag = probeTag;
+                    probeTag = epochTag | (displacedTag & 0xFFU);
                 }
                 position = (position + 1) & maskValue;
-                ++dist;
+                ++probeTag;
             }
             table[position].key = std::move(key);
             table[position].value = std::move(value);
-            table[position].version = currentEpoch;
-            table[position].distance = dist;
+            table[position].tag = probeTag;
         }
 
         template <typename KeyArgument>
@@ -115,59 +115,60 @@ namespace container {
             }
 
             size_t position = bucketIndex(key);
-            uint32_t dist = 0;
+            uint32_t probeTag = epochTag;
 
             while (true) {
-                if (table[position].version != currentEpoch) {
+                uint32_t entryTag = table[position].tag;
+                if (entryTag < epochTag) {
                     table[position].key = std::forward<KeyArgument>(key);
                     table[position].value = ValueType();
-                    table[position].version = currentEpoch;
-                    table[position].distance = dist;
+                    table[position].tag = probeTag;
                     ++sizeValue;
                     return position;
                 }
                 if (table[position].key == key) {
                     return position;
                 }
-                if (table[position].distance < dist) {
+                if (entryTag < probeTag) {
                     KeyType displacedKey = std::move(table[position].key);
                     ValueType displacedValue = std::move(table[position].value);
-                    uint32_t displacedDist = table[position].distance;
                     table[position].key = std::forward<KeyArgument>(key);
                     table[position].value = ValueType();
-                    table[position].distance = dist;
+                    table[position].tag = probeTag;
+                    probeTag = epochTag | (entryTag & 0xFFU);
                     ++sizeValue;
                     pushDisplaced(
                         (position + 1) & maskValue,
                         std::move(displacedKey),
                         std::move(displacedValue),
-                        displacedDist + 1
+                        probeTag + 1
                     );
                     return position;
                 }
                 position = (position + 1) & maskValue;
-                ++dist;
+                ++probeTag;
             }
         }
 
         void rehash(size_t newCapacity) {
             size_t oldCapacity = capacityValue;
-            uint32_t oldEpoch = currentEpoch;
+            uint32_t oldEpochTag = epochTag;
             core::FastVector<Entry> oldTable = std::move(table);
 
             setCapacityMetrics(newCapacity);
             table.assign(capacityValue, Entry());
             currentEpoch = 1;
+            epochTag = currentEpoch << 8;
             sizeValue = 0;
 
             for (size_t index = 0; index < oldCapacity; ++index) {
-                if (oldTable[index].version == oldEpoch) {
+                if ((oldTable[index].tag & 0xFFFFFF00U) == oldEpochTag) {
                     size_t position = bucketIndex(oldTable[index].key);
                     pushDisplaced(
                         position,
                         std::move(oldTable[index].key),
                         std::move(oldTable[index].value),
-                        0
+                        epochTag
                     );
                     ++sizeValue;
                 }
@@ -177,14 +178,14 @@ namespace container {
         size_t findIndex(const KeyType& key) const {
             MAISTRIE_ASSERT(capacityValue > 0);
             size_t position = bucketIndex(key);
-            uint32_t dist = 0;
+            uint32_t probeTag = epochTag;
 
-            while (table[position].version == currentEpoch && table[position].distance >= dist) {
+            while (table[position].tag >= probeTag) {
                 if (table[position].key == key) {
                     return position;
                 }
                 position = (position + 1) & maskValue;
-                ++dist;
+                ++probeTag;
             }
 
             return capacityValue;
@@ -192,6 +193,7 @@ namespace container {
 
     public:
         HashMap(size_t initialCapacity = 16) : sizeValue(0), currentEpoch(1) {
+            epochTag = currentEpoch << 8;
             setCapacityMetrics(initialCapacity);
             table.resize(capacityValue);
         }
@@ -223,15 +225,15 @@ namespace container {
             }
 
             size_t next = (position + 1) & maskValue;
-            while (table[next].version == currentEpoch && table[next].distance > 0) {
+            while (table[next].tag > epochTag) {
                 table[position].key = std::move(table[next].key);
                 table[position].value = std::move(table[next].value);
-                table[position].distance = table[next].distance - 1;
+                table[position].tag = table[next].tag - 1;
                 position = next;
                 next = (position + 1) & maskValue;
             }
 
-            table[position].version = 0;
+            table[position].tag = 0;
             --sizeValue;
             return true;
         }
@@ -261,12 +263,13 @@ namespace container {
         void clear() noexcept {
             sizeValue = 0;
             ++currentEpoch;
-            if (MAISTRIE_UNLIKELY(currentEpoch == 0)) {
+            if (MAISTRIE_UNLIKELY(currentEpoch >= (1U << 24))) {
                 for (size_t index = 0; index < capacityValue; ++index) {
-                    table[index].version = 0;
+                    table[index].tag = 0;
                 }
                 currentEpoch = 1;
             }
+            epochTag = currentEpoch << 8;
         }
     };
 
