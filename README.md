@@ -141,7 +141,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `search/edgeEndpoint.hpp` | Graph edge endpoint lookup helper |
 | `search/graphBFS.hpp` | Graph breadth-first search traversal with path recording (O(v + e)) |
 | `search/graphDFS.hpp` | Iterative graph depth-first search traversal with timing and path recording (O(v + e)) |
-| `search/lowestCommonAncestor.hpp` | Branchless O(1) lowest common ancestor via half-size packed RMQ paired with O(n)-space skew-binary jump pointers |
+| `search/lowestCommonAncestor.hpp` | Branchless O(1) lowest common ancestor via half-size packed RMQ paired with O(n)-space skew-binary jump pointers; `CompactLowestCommonAncestor` stores 32-bit indices |
 | `search/minCostMaxFlow.hpp` | Primal-dual minimum-cost maximum flow and piecewise-linear cost slope solver with SPFA potential initialization and a flat 4-ary heap |
 | `search/stronglyConnected.hpp` | Iterative Tarjan strongly connected components and condensation graph construction (O(v + e)) |
 | `search/topologicalSort.hpp` | Kahn topological sorting algorithm for directed acyclic graphs (O(v + e)) |

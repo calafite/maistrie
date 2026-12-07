@@ -9,12 +9,23 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <limits>
+#include <type_traits>
 #include <utility>
 
 namespace maistrie {
 namespace search {
-    class LowestCommonAncestor {
+    template <typename IndexType>
+    class BasicLowestCommonAncestor {
+    public:
+        static_assert(
+            std::is_integral_v<IndexType> && std::is_unsigned_v<IndexType>,
+            "IndexType must be an unsigned integral type."
+        );
+
     private:
+        static constexpr IndexType INDEX_UNVISITED = std::numeric_limits<IndexType>::max();
+
         template <typename EdgeIterator>
         class StackFrame {
         public:
@@ -23,7 +34,7 @@ namespace search {
             EdgeIterator end;
         };
 
-        core::FastVector<size_t> jumpPointers;
+        core::FastVector<IndexType> jumpPointers;
         core::FastVector<uint64_t> rmqTable;
         size_t rmqStride;
 
@@ -46,10 +57,10 @@ namespace search {
             core::FastVector<StackFrame<EdgeIterator>> stack;
 
             size_t timer = 0;
-            parents[root] = unvisited;
+            parents[root] = INDEX_UNVISITED;
             depths[root] = 0;
-            jumpPointers[root] = root;
-            entryTimes[root] = timer++;
+            jumpPointers[root] = static_cast<IndexType>(root);
+            entryTimes[root] = static_cast<IndexType>(timer++);
 
             auto&& rootAdj = adjacencyList[root];
             stack.pushBack(StackFrame<EdgeIterator>{root, std::begin(rootAdj), std::end(rootAdj)});
@@ -58,7 +69,7 @@ namespace search {
                 StackFrame<EdgeIterator>& top = stack.back();
                 if (top.current == top.end) {
                     size_t finishedNode = top.node;
-                    exitTimes[finishedNode] = timer;
+                    exitTimes[finishedNode] = static_cast<IndexType>(timer);
                     stack.popBack();
                     if (!stack.empty()) {
                         subtreeSizes[stack.back().node] += subtreeSizes[finishedNode];
@@ -70,18 +81,19 @@ namespace search {
                 size_t neighbor = getEndpoint(*top.current);
                 ++top.current;
 
-                if (entryTimes[neighbor] == unvisited) {
-                    depths[neighbor] = depths[currentNode] + 1;
-                    parents[neighbor] = currentNode;
-                    entryTimes[neighbor] = timer++;
+                if (entryTimes[neighbor] == INDEX_UNVISITED) {
+                    depths[neighbor] =
+                        static_cast<IndexType>(static_cast<size_t>(depths[currentNode]) + 1);
+                    parents[neighbor] = static_cast<IndexType>(currentNode);
+                    entryTimes[neighbor] = static_cast<IndexType>(timer++);
 
                     size_t firstJump = jumpPointers[currentNode];
                     size_t secondJump = jumpPointers[firstJump];
-                    if (depths[currentNode] - depths[firstJump]
-                        == depths[firstJump] - depths[secondJump]) {
-                        jumpPointers[neighbor] = secondJump;
+                    if (static_cast<size_t>(depths[currentNode]) - depths[firstJump]
+                        == static_cast<size_t>(depths[firstJump]) - depths[secondJump]) {
+                        jumpPointers[neighbor] = static_cast<IndexType>(secondJump);
                     } else {
-                        jumpPointers[neighbor] = currentNode;
+                        jumpPointers[neighbor] = static_cast<IndexType>(currentNode);
                     }
 
                     auto&& neighborAdj = adjacencyList[neighbor];
@@ -101,7 +113,7 @@ namespace search {
             rmqTable[0] = static_cast<uint64_t>(static_cast<uint32_t>(root));
 
             for (size_t node = 0; node < nodeCount; ++node) {
-                if (parents[node] != unvisited) {
+                if (parents[node] != INDEX_UNVISITED) {
                     size_t parentNode = parents[node];
                     rmqTable[entryTimes[node]] = (static_cast<uint64_t>(depths[parentNode]) << 32)
                         | static_cast<uint64_t>(static_cast<uint32_t>(parentNode));
@@ -127,27 +139,30 @@ namespace search {
 
         size_t nodeCount;
         size_t rootNode;
-        core::FastVector<size_t> parents;
-        core::FastVector<size_t> depths;
-        core::FastVector<size_t> subtreeSizes;
-        core::FastVector<size_t> entryTimes;
-        core::FastVector<size_t> exitTimes;
+        core::FastVector<IndexType> parents;
+        core::FastVector<IndexType> depths;
+        core::FastVector<IndexType> subtreeSizes;
+        core::FastVector<IndexType> entryTimes;
+        core::FastVector<IndexType> exitTimes;
 
-        LowestCommonAncestor() : rmqStride(0), nodeCount(0), rootNode(0) {}
+        BasicLowestCommonAncestor() : rmqStride(0), nodeCount(0), rootNode(0) {}
 
         template <typename GraphType>
-        LowestCommonAncestor(size_t root, const GraphType& adjacencyList) :
+        BasicLowestCommonAncestor(size_t root, const GraphType& adjacencyList) :
             rmqStride(0), nodeCount(adjacencyList.size()), rootNode(root) {
             MAISTRIE_ASSERT(nodeCount > 0);
             MAISTRIE_ASSERT(rootNode < nodeCount);
             MAISTRIE_ASSERT(nodeCount <= 0xFFFFFFFFULL);
+            MAISTRIE_ASSERT(
+                static_cast<uint64_t>(nodeCount) < static_cast<uint64_t>(INDEX_UNVISITED)
+            );
 
-            parents.assign(nodeCount, unvisited);
-            depths.assign(nodeCount, 0);
-            subtreeSizes.assign(nodeCount, 1);
-            entryTimes.assign(nodeCount, unvisited);
-            exitTimes.assign(nodeCount, unvisited);
-            jumpPointers.assign(nodeCount, unvisited);
+            parents.assign(nodeCount, INDEX_UNVISITED);
+            depths.assign(nodeCount, IndexType(0));
+            subtreeSizes.assign(nodeCount, IndexType(1));
+            entryTimes.assign(nodeCount, INDEX_UNVISITED);
+            exitTimes.assign(nodeCount, INDEX_UNVISITED);
+            jumpPointers.assign(nodeCount, INDEX_UNVISITED);
 
             build(rootNode, adjacencyList);
         }
@@ -157,7 +172,7 @@ namespace search {
             MAISTRIE_ASSERT(second < nodeCount);
             size_t left = entryTimes[first];
             size_t right = entryTimes[second];
-            if (left == unvisited || right == unvisited) {
+            if (entryTimes[first] == INDEX_UNVISITED || entryTimes[second] == INDEX_UNVISITED) {
                 return unvisited;
             }
             if (first == second) {
@@ -174,7 +189,8 @@ namespace search {
             if (ancestor == unvisited) {
                 return unvisited;
             }
-            return depths[first] + depths[second] - 2 * depths[ancestor];
+            return static_cast<size_t>(depths[first]) + depths[second]
+                - 2 * static_cast<size_t>(depths[ancestor]);
         }
 
         [[nodiscard]] bool isAncestor(size_t first, size_t second) const noexcept {
@@ -187,8 +203,8 @@ namespace search {
             MAISTRIE_ASSERT(candidate < nodeCount);
             MAISTRIE_ASSERT(first < nodeCount);
             MAISTRIE_ASSERT(second < nodeCount);
-            if (entryTimes[candidate] == unvisited || entryTimes[first] == unvisited
-                || entryTimes[second] == unvisited) {
+            if (entryTimes[candidate] == INDEX_UNVISITED || entryTimes[first] == INDEX_UNVISITED
+                || entryTimes[second] == INDEX_UNVISITED) {
                 return false;
             }
             return distance(first, candidate) + distance(candidate, second)
@@ -197,10 +213,10 @@ namespace search {
 
         [[nodiscard]] size_t kthAncestor(size_t node, size_t steps) const noexcept {
             MAISTRIE_ASSERT(node < nodeCount);
-            if (entryTimes[node] == unvisited || steps > depths[node]) {
+            if (entryTimes[node] == INDEX_UNVISITED || steps > depths[node]) {
                 return unvisited;
             }
-            size_t targetDepth = depths[node] - steps;
+            size_t targetDepth = static_cast<size_t>(depths[node]) - steps;
             while (depths[node] > targetDepth) {
                 size_t jumpNode = jumpPointers[node];
                 if (depths[jumpNode] >= targetDepth) {
@@ -218,8 +234,8 @@ namespace search {
             if (ancestor == unvisited) {
                 return unvisited;
             }
-            size_t distFrom = depths[from] - depths[ancestor];
-            size_t totalDist = distFrom + (depths[to] - depths[ancestor]);
+            size_t distFrom = static_cast<size_t>(depths[from]) - depths[ancestor];
+            size_t totalDist = distFrom + (static_cast<size_t>(depths[to]) - depths[ancestor]);
             if (stepIndex > totalDist) {
                 return unvisited;
             }
@@ -229,5 +245,8 @@ namespace search {
             return kthAncestor(to, totalDist - stepIndex);
         }
     };
+
+    using LowestCommonAncestor = BasicLowestCommonAncestor<size_t>;
+    using CompactLowestCommonAncestor = BasicLowestCommonAncestor<uint32_t>;
 } // namespace search
 } // namespace maistrie
