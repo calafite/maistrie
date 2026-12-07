@@ -377,6 +377,7 @@ namespace io {
         char* pointer = buffer;
         char* end = buffer;
         bool endOfFileFlag = false;
+        bool failedFlag = false;
         char* mappedData = nullptr;
         size_t mappedSize = 0;
         bool isMapped = false;
@@ -472,15 +473,18 @@ namespace io {
         }
 
         explicit operator bool() const {
-            return !endOfFileFlag;
+            return !failedFlag;
         }
 
         template <typename Type>
         inline std::enable_if_t<std::is_integral_v<Type>, Scanner&> operator>>(Type& value) {
             value = 0;
             int character = skipWhitespace();
-            if (MAISTRIE_UNLIKELY(character == EOF))
+            if (MAISTRIE_UNLIKELY(character == EOF)) {
+                failedFlag = true;
                 return *this;
+            }
+            failedFlag = false;
 
             bool negative = false;
             if constexpr (std::is_signed_v<Type>) {
@@ -493,6 +497,7 @@ namespace io {
             if (MAISTRIE_UNLIKELY(static_cast<unsigned char>(character - '0') >= 10)) {
                 if (character != EOF)
                     --pointer;
+                failedFlag = true;
                 return *this;
             }
 
@@ -592,8 +597,11 @@ namespace io {
         inline std::enable_if_t<std::is_floating_point_v<Type>, Scanner&> operator>>(Type& value) {
             value = static_cast<Type>(0);
             int character = skipWhitespace();
-            if (MAISTRIE_UNLIKELY(character == EOF))
+            if (MAISTRIE_UNLIKELY(character == EOF)) {
+                failedFlag = true;
                 return *this;
+            }
+            failedFlag = false;
 
             bool negative = false;
             if (character == '-') {
@@ -643,6 +651,7 @@ namespace io {
             if (MAISTRIE_UNLIKELY(!hasDigits)) {
                 if (character != EOF)
                     --pointer;
+                failedFlag = true;
                 return *this;
             }
 
@@ -703,6 +712,7 @@ namespace io {
 
         inline Scanner& operator>>(char& character) {
             int result = skipWhitespace();
+            failedFlag = result == EOF;
             if (result != EOF)
                 character = static_cast<char>(result);
             return *this;
@@ -711,8 +721,11 @@ namespace io {
         inline Scanner& operator>>(std::string& string) {
             string.clear();
             int character = skipWhitespace();
-            if (MAISTRIE_UNLIKELY(character == EOF))
+            if (MAISTRIE_UNLIKELY(character == EOF)) {
+                failedFlag = true;
                 return *this;
+            }
+            failedFlag = false;
 
             string.push_back(static_cast<char>(character));
 
@@ -742,8 +755,10 @@ namespace io {
             int character = skipWhitespace();
             if (MAISTRIE_UNLIKELY(character == EOF)) {
                 *string = '\0';
+                failedFlag = true;
                 return *this;
             }
+            failedFlag = false;
 
             *string++ = static_cast<char>(character);
 
