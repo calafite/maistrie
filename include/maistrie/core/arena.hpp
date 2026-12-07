@@ -110,6 +110,11 @@ namespace arena {
                 active = true;
             }
         }
+        ScopedArena(const ScopedArena&) = delete;
+        ScopedArena& operator=(const ScopedArena&) = delete;
+        ScopedArena(ScopedArena&&) = delete;
+        ScopedArena& operator=(ScopedArena&&) = delete;
+
         ~ScopedArena() {
             MAISTRIE_ASSERT(scopeDepth > 0);
             if (--scopeDepth == 0) {
