@@ -4,6 +4,7 @@
 #include "../core/fastVector.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 namespace maistrie {
 namespace string {
@@ -32,6 +33,7 @@ namespace string {
         core::FastVector<int32_t> bfsOrder;
         core::FastVector<int32_t> patternEndNodes;
         bool isBuilt = false;
+        bool isCompacted = false;
 
         template <typename CharType>
         static constexpr int charToEdge(CharType character) noexcept {
@@ -164,12 +166,53 @@ namespace string {
             return nodes[state];
         }
 
+        void compact() {
+            MAISTRIE_ASSERT(isBuilt);
+            if (isCompacted) {
+                return;
+            }
+
+            size_t nodeCount = nodes.size();
+            core::FastVector<int32_t> newIndex(nodeCount);
+            newIndex[0] = 0;
+            for (size_t index = 0; index < bfsOrder.size(); ++index) {
+                newIndex[static_cast<size_t>(bfsOrder[index])] = static_cast<int32_t>(index + 1);
+            }
+
+            core::FastVector<Node> compacted;
+            compacted.reserve(nodeCount);
+            compacted.pushBack(nodes[0]);
+            for (size_t index = 0; index < bfsOrder.size(); ++index) {
+                compacted.pushBack(nodes[static_cast<size_t>(bfsOrder[index])]);
+            }
+
+            for (size_t index = 0; index < nodeCount; ++index) {
+                Node& node = compacted[index];
+                for (size_t edge = 0; edge < AlphabetSize; ++edge) {
+                    node.next[edge] = newIndex[static_cast<size_t>(node.next[edge])];
+                }
+                node.link = newIndex[static_cast<size_t>(node.link)];
+                if (node.exitLink != -1) {
+                    node.exitLink = newIndex[static_cast<size_t>(node.exitLink)];
+                }
+            }
+            for (size_t index = 0; index < patternEndNodes.size(); ++index) {
+                patternEndNodes[index] = newIndex[static_cast<size_t>(patternEndNodes[index])];
+            }
+            for (size_t index = 0; index < bfsOrder.size(); ++index) {
+                bfsOrder[index] = static_cast<int32_t>(index + 1);
+            }
+            nodes = std::move(compacted);
+            isCompacted = true;
+        }
+
         void clear() {
             nodes.clear();
             nodes.emplaceBack();
             bfsOrder.clear();
             patternEndNodes.clear();
             isBuilt = false;
+            isCompacted = false;
         }
     };
 
