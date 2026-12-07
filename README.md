@@ -78,6 +78,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `container/hashMap.hpp` | Robin Hood flat hash map with Fibonacci hashing, backward-shift deletion, and O(1) epoch resets |
 | `container/priorityQueue.hpp` | Four-ary heap priority queue (O(log n) push and pop) |
 | `container/radixHeap.hpp` | Monotone unsigned-key radix heap with O(1) amortized push and O(w) amortized pop |
+| `container/swissHashMap.hpp` | Metadata-split flat hash map optimized for large tables, values, and miss-heavy probes |
 
 ### Data Structures (`maistrie::ds`)
 | Header | Description |
