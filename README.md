@@ -60,7 +60,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `core/arena.hpp` | Linear bump memory allocator with nested scopes, constant-time mark and rewind checkpoints, and global new/delete operator overrides |
 | `core/arenaPool.hpp` | Stable 32-bit handle pool over fixed-size arena blocks, retained across clear and always drawn from the arena even outside a scope (O(1) access and allocation) |
 | `core/assert.hpp` | Opt-in debug assertion macro compiling to an unevaluated no-op by default |
-| `core/fastVector.hpp` | Contiguous vector container with uninitialized trivial storage, arena in-place growth, and a 32-byte first allocation for small element types (O(1) amortized push); see `core/smallVector.hpp` for inline storage |
+| `core/fastVector.hpp` | Contiguous vector container with uninitialized trivial storage, arena in-place growth, and a 32-byte first allocation for small element types (O(1) amortized push), and an explicit 32/64-bit integer `radixSort` (O(n)); see `core/smallVector.hpp` for inline storage |
 | `core/iterator.hpp` | Lazy collection view adapters and eager consumers |
 | `core/ops.hpp` | Stateless curried functional operators, 32-bit Barrett modular reduction, and epsilon comparison helpers |
 | `core/smallVector.hpp` | Inline-storage vector avoiding heap allocation for short sequences until it spills to aligned heap storage (O(1) amortized push) |
