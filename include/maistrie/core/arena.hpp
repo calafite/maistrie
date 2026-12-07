@@ -92,6 +92,40 @@ namespace arena {
         end = pointer + current->size;
     }
 
+    class Marker {
+    private:
+        Chunk* chunkValue;
+        char* pointerValue;
+
+        friend inline Marker mark() noexcept;
+        friend inline void rewind(Marker marker) noexcept;
+
+    public:
+        Marker() : chunkValue(nullptr), pointerValue(nullptr) {}
+    };
+
+    inline Marker mark() noexcept {
+        Marker marker;
+        marker.chunkValue = current;
+        marker.pointerValue = pointer;
+        return marker;
+    }
+
+    inline void rewind(Marker marker) noexcept {
+        MAISTRIE_ASSERT(active);
+        if (!marker.chunkValue) {
+            reset();
+            return;
+        }
+        MAISTRIE_ASSERT(
+            marker.pointerValue >= marker.chunkValue->data()
+            && marker.pointerValue <= marker.chunkValue->data() + marker.chunkValue->size
+        );
+        current = marker.chunkValue;
+        pointer = marker.pointerValue;
+        end = current->data() + current->size;
+    }
+
     inline bool contains(void* target) noexcept {
         uintptr_t addr = reinterpret_cast<uintptr_t>(target);
         if (MAISTRIE_UNLIKELY(addr >= min_address && addr < max_address)) {
@@ -121,6 +155,22 @@ namespace arena {
                 active = false;
                 reset();
             }
+        }
+    };
+
+    class ScopedCheckpoint {
+    private:
+        Marker markerValue;
+
+    public:
+        ScopedCheckpoint() : markerValue(mark()) {}
+        ScopedCheckpoint(const ScopedCheckpoint&) = delete;
+        ScopedCheckpoint& operator=(const ScopedCheckpoint&) = delete;
+        ScopedCheckpoint(ScopedCheckpoint&&) = delete;
+        ScopedCheckpoint& operator=(ScopedCheckpoint&&) = delete;
+
+        ~ScopedCheckpoint() {
+            rewind(markerValue);
         }
     };
 } // namespace arena
