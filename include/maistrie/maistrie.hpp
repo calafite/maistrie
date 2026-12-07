@@ -15,6 +15,7 @@
 #include "container/hashMap.hpp"
 #include "container/priorityQueue.hpp"
 #include "container/radixHeap.hpp"
+#include "container/sparseSet.hpp"
 #include "container/swissHashMap.hpp"
 
 // dynamic programming
