@@ -78,6 +78,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `container/hashMap.hpp` | Robin Hood flat hash map with packed epoch and probe-distance tags, direct mixed-hash bucket selection, backward-shift deletion, and O(1) epoch resets |
 | `container/priorityQueue.hpp` | Four-ary heap priority queue (O(log n) push and pop) |
 | `container/radixHeap.hpp` | Monotone unsigned-key radix heap with O(1) amortized push and O(w) amortized pop |
+| `container/sparseMap.hpp` | Dense-iterable bounded integer map with O(1) insert, erase, lookup, and trivial-value clear |
 | `container/sparseSet.hpp` | Dense-iterable bounded integer set with O(1) insert, erase, lookup, and clear |
 | `container/swissHashMap.hpp` | Metadata-split flat hash map optimized for large tables, values, and miss-heavy probes; slower on very small maps, and erased keys and values stay resident until overwritten or rehashed |
 
