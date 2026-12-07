@@ -7,13 +7,17 @@
 namespace maistrie {
 namespace ds {
     template <typename Container, typename = void>
-    struct IsRange : std::false_type {};
+    class IsRange : public std::false_type {
+    public:
+    };
 
     template <typename Container>
-    struct IsRange<
+    class IsRange<
         Container,
         std::void_t<
             decltype(std::begin(std::declval<const Container&>())),
-            decltype(std::end(std::declval<const Container&>()))>> : std::true_type {};
+            decltype(std::end(std::declval<const Container&>()))>> : public std::true_type {
+    public:
+    };
 } // namespace ds
 } // namespace maistrie
