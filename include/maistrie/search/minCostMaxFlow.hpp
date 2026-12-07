@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../container/radixHeap.hpp"
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include <algorithm>
@@ -126,7 +127,34 @@ namespace search {
         core::FastVector<uint8_t> visited;
         core::FastVector<uint8_t> inQueue;
         core::FastVector<uint32_t> spfaQueue;
-        FourAryMinHeap heap;
+        static constexpr bool USE_RADIX_HEAP = std::is_integral_v<CostType>;
+
+        using QueueKeyType =
+            std::make_unsigned_t<std::conditional_t<USE_RADIX_HEAP, CostType, unsigned>>;
+
+        using QueueType = std::conditional_t<
+            USE_RADIX_HEAP,
+            container::RadixHeap<QueueKeyType, uint32_t>,
+            FourAryMinHeap>;
+
+        QueueType heap;
+
+        static void pushState(QueueType& queue, CostType distance, uint32_t node) {
+            if constexpr (USE_RADIX_HEAP) {
+                queue.push(static_cast<QueueKeyType>(distance), node);
+            } else {
+                queue.push({distance, node});
+            }
+        }
+
+        static std::pair<CostType, uint32_t> popState(QueueType& queue) {
+            if constexpr (USE_RADIX_HEAP) {
+                auto top = queue.pop();
+                return {static_cast<CostType>(top.first), top.second};
+            } else {
+                return queue.popMin();
+            }
+        }
 
         void ensureCsr() {
             if (!isDirty && offsets.size() == nodeCountValue + 1) {
@@ -223,10 +251,10 @@ namespace search {
             uint32_t sinkNode = static_cast<uint32_t>(sink);
 
             distances[sourceNode] = CostType(0);
-            heap.push({CostType(0), sourceNode});
+            pushState(heap, CostType(0), sourceNode);
 
             while (!heap.empty()) {
-                std::pair<CostType, uint32_t> top = heap.popMin();
+                std::pair<CostType, uint32_t> top = popState(heap);
                 CostType distU = top.first;
                 uint32_t u = top.second;
                 if (visited[u]) {
@@ -254,7 +282,7 @@ namespace search {
                     if (nextDist < distances[v]) {
                         distances[v] = nextDist;
                         parentEdge[v] = edgeId;
-                        heap.push({nextDist, v});
+                        pushState(heap, nextDist, v);
                     }
                 }
             }
