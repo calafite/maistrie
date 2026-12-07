@@ -42,7 +42,7 @@ namespace core {
         template <typename... Arguments>
         Handle emplace(Arguments&&... arguments) {
             MAISTRIE_ASSERT(sizeValue < invalidHandle);
-            if ((sizeValue & BLOCK_MASK) == 0) {
+            if ((sizeValue & BLOCK_MASK) == 0 && (sizeValue >> BlockBits) == blocks.size()) {
                 blocks.pushBack(
                     static_cast<Type*>(arena::allocate(BLOCK_SIZE * sizeof(Type), alignof(Type)))
                 );
@@ -76,7 +76,6 @@ namespace core {
                     blocks[index >> BlockBits][index & BLOCK_MASK].~Type();
                 }
             }
-            blocks.clear();
             sizeValue = 0;
         }
     };
