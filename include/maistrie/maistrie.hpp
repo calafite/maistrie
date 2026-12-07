@@ -6,6 +6,7 @@
 #include "core/fastVector.hpp"
 #include "core/iterator.hpp"
 #include "core/ops.hpp"
+#include "core/smallVector.hpp"
 
 // container
 #include "container/circularBuffer.hpp"
