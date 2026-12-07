@@ -44,12 +44,12 @@ Directories map directly to `maistrie::<folder>`, except `maths/` (`maistrie::ma
 ## Arena Allocator & Fast I/O
 
 ### Arena Allocator
-The arena allocator manages memory through a linked list of heap memory chunks starting at 1 MiB and doubling geometrically. The hot allocation path performs inline 16-byte aligned bump pointer arithmetic, while chunk traversal and allocation are pushed out of line to keep the fast path compact. Scoped lifetime management rewinds the bump pointer to the first chunk on scope exit so allocated chunks are reused across scopes without freeing individual allocations. 
+The arena allocator manages memory through a linked list of heap memory chunks starting at 1 MiB and doubling geometrically. The hot allocation path performs inline 16-byte aligned bump pointer arithmetic, while chunk traversal and allocation are pushed out of line to keep the fast path compact. Scoped lifetime management rewinds the bump pointer to the first chunk on scope exit so allocated chunks are reused across scopes without freeing individual allocations. Scopes nest through a depth counter so only the outermost scope activates and resets the arena, and `mark`/`rewind` (or `ScopedCheckpoint`) restore the bump pointer to a saved position in constant time without freeing chunks. 
 
 Global memory allocation redirection overrides standard new and delete operators. While the arena is active, delete operations are immediate no-ops. Once inactive, delete checks a tracked address span to reject normal heap pointers in O(1) time before traversing chunks, preventing invalid deallocations when static or outer-scope objects destroy arena-backed buffers after scope exit. Additionally, the custom vector detects when its storage sits at the active tip of the arena and extends capacity in place without reallocating or copying.
 
 ### Fast I/O
-The I/O subsystem bypasses standard streams using zero-copy `mmap` input when standard input is a regular file, falling back to direct operating system file-descriptor reads and writes backed by 128 KiB input and output buffers on pipes and terminals. Tight loops cache buffer pointers in local variables to avoid aliasing reloads. Pending output is automatically flushed before refilling the input buffer so interactive problems work without manual flushes. Integers are parsed in an unguarded fast path using 8-digit SWAR parsing whenever enough bytes remain in the buffer, strings are scanned in contiguous slices, and floating-point input and output are supported natively. 64-bit integers are formatted by peeling 9-digit (10⁹) blocks so inner digit extraction uses 32-bit unsigned division paired with a 200-byte two-digit lookup table.
+The I/O subsystem bypasses standard streams using zero-copy `mmap` input when standard input is a regular file, falling back to direct operating system file-descriptor reads and writes backed by 128 KiB input and output buffers on pipes and terminals. Tight loops cache buffer pointers in local variables to avoid aliasing reloads. Pending output is automatically flushed before refilling the input buffer so interactive problems work without manual flushes. Integers are parsed in an unguarded fast path using 8-digit SWAR groups plus a variable-length SWAR tail whenever enough bytes remain in the buffer, strings are scanned in contiguous slices (or returned as zero-copy views through `readToken`), and floating-point input and output are supported natively. 64-bit integers are formatted by peeling 9-digit (10⁹) blocks so inner digit extraction uses 32-bit unsigned division paired with a 200-byte two-digit lookup table.
 
 ## Implementation Index
 
@@ -57,28 +57,28 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | Header | Description |
 | :--- | :--- |
 | `maistrie.hpp` | Umbrella header pulling in standard library modules, type aliases, setup macros, and I/O bindings |
-| `core/arena.hpp` | Linear bump memory allocator and global new/delete operator overrides |
-| `core/arenaPool.hpp` | Stable 32-bit handle pool over fixed-size arena blocks (O(1) access and allocation) |
+| `core/arena.hpp` | Linear bump memory allocator with nested scopes, constant-time mark and rewind checkpoints, and global new/delete operator overrides |
+| `core/arenaPool.hpp` | Stable 32-bit handle pool over fixed-size arena blocks, retained across clear and always drawn from the arena even outside a scope (O(1) access and allocation) |
 | `core/assert.hpp` | Opt-in debug assertion macro compiling to an unevaluated no-op by default |
-| `core/fastVector.hpp` | Contiguous vector container with uninitialized trivial storage and arena in-place growth (O(1) amortized push) |
+| `core/fastVector.hpp` | Contiguous vector container with uninitialized trivial storage, arena in-place growth, and a 32-byte first allocation for small element types (O(1) amortized push); see `core/smallVector.hpp` for inline storage |
 | `core/iterator.hpp` | Lazy collection view adapters and eager consumers |
 | `core/ops.hpp` | Stateless curried functional operators, 32-bit Barrett modular reduction, and epsilon comparison helpers |
-| `core/smallVector.hpp` | Inline-storage vector avoiding heap allocation for short sequences (O(1) amortized push) |
+| `core/smallVector.hpp` | Inline-storage vector avoiding heap allocation for short sequences until it spills to aligned heap storage (O(1) amortized push) |
 
 ### I/O (`maistrie::io`)
 | Header | Description |
 | :--- | :--- |
-| `io/io.hpp` | Zero-copy mmap and 128 KiB syscall-buffered input/output streams with SWAR integer and floating-point support |
+| `io/io.hpp` | Zero-copy mmap and 128 KiB syscall-buffered input/output streams with variable-length SWAR integer parsing, zero-copy token views, and floating-point support |
 
 ### Containers (`maistrie::container`)
 | Header | Description |
 | :--- | :--- |
-| `container/circularBuffer.hpp` | Dynamically resizing ring buffer supporting radix sorting (O(1) amortized push/pop) |
+| `container/circularBuffer.hpp` | Dynamically resizing ring buffer supporting radix sorting, with arena-retained storage whose old buffers are not freed individually (O(1) amortized push/pop) |
 | `container/dynamicBitset.hpp` | 64-bit word-packed dynamic bitset with cross-word shifts, popcount, and bit-scanning queries (O(n / 64)) |
-| `container/hashMap.hpp` | Robin Hood flat hash map with Fibonacci hashing, backward-shift deletion, and O(1) epoch resets |
+| `container/hashMap.hpp` | Robin Hood flat hash map with packed epoch and probe-distance tags, direct mixed-hash bucket selection, backward-shift deletion, and O(1) epoch resets |
 | `container/priorityQueue.hpp` | Four-ary heap priority queue (O(log n) push and pop) |
 | `container/radixHeap.hpp` | Monotone unsigned-key radix heap with O(1) amortized push and O(w) amortized pop |
-| `container/swissHashMap.hpp` | Metadata-split flat hash map optimized for large tables, values, and miss-heavy probes |
+| `container/swissHashMap.hpp` | Metadata-split flat hash map optimized for large tables, values, and miss-heavy probes; slower on very small maps, and erased keys and values stay resident until overwritten or rehashed |
 
 ### Data Structures (`maistrie::ds`)
 | Header | Description |
@@ -96,7 +96,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `ds/range.hpp` | Container range trait helper |
 | `ds/segmentTree.hpp` | Iterative bottom-up segment tree for non-commutative monoids with O(log n) tree-walk search |
 | `ds/sparseTable.hpp` | Flat 1D static range query table for idempotent operations (O(n log n) build, 1-instruction clz O(1) query) |
-| `ds/trie.hpp` | Flat prefix tree tracking word and prefix occurrence counts (O(length)) |
+| `ds/trie.hpp` | Flat prefix tree tracking word and prefix occurrence counts with optional node capacity reservation and state count (O(length)) |
 
 ### Dynamic Programming (`maistrie::dp`)
 | Header | Description |
@@ -116,9 +116,9 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `maths/linearSieve.hpp` | O(n) odd-only prime sieve with O(log n) prime factorization |
 | `maths/matrix.hpp` | Row-major matrix operations, linear equation solving, and Bareiss determinants (O(n³) operations) |
 | `maths/mint.hpp` | Standard and division-free Montgomery modular arithmetic wrappers with branchless reduction |
-| `maths/ntt.hpp` | Bit-reversal-free DIF/DIT number theoretic transform over Montgomery modular arithmetic (O(n log n)) |
+| `maths/ntt.hpp` | Bit-reversal-free radix-4 DIF/DIT number theoretic transform over raw Montgomery residues with a naive small-product cutoff (O(n log n)) |
 | `maths/primality.hpp` | Deterministic 64-bit Montgomery Miller-Rabin primality testing and Brent Pollard-Rho factorization with batched binary GCD |
-| `maths/sieve.hpp` | 64-bit word-packed odd prime sieve with bit-scanning prime extraction |
+| `maths/sieve.hpp` | 64-bit word-packed odd prime sieve with cache-blocked marking for large limits and bit-scanning prime extraction |
 
 ### Geometry (`maistrie::geometry`)
 | Header | Description |
@@ -133,7 +133,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | Header | Description |
 | :--- | :--- |
 | `search/biconnected.hpp` | Single-pass iterative multigraph bridge, articulation point, and 2-edge-connected component decomposition (O(v + e)) |
-| `search/dijkstra.hpp` | Single and multi-source shortest paths using a cache-aligned flat 4-ary min-heap (O((v + e) log v)) |
+| `search/dijkstra.hpp` | Single and multi-source shortest paths using a flat 4-ary min-heap, or a monotone radix heap for unsigned weights (O((v + e) log v), or O((v + e) w) with the radix heap) |
 | `search/dinic.hpp` | Flat CSR Dinic maximum flow and minimum cut solver with iterative explicit-stack blocking-flow search (O(v²e), O(e √v) on unit networks) |
 | `search/edgeEndpoint.hpp` | Graph edge endpoint lookup helper |
 | `search/graphBFS.hpp` | Graph breadth-first search traversal with path recording (O(v + e)) |
@@ -149,7 +149,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 ### Strings (`maistrie::string`)
 | Header | Description |
 | :--- | :--- |
-| `string/ahoCorasick.hpp` | Flat deterministic Aho-Corasick multi-pattern automaton with failure, exit-link, and offline reverse-BFS frequency aggregation, and optional BFS state compaction for scan locality (O(n + ∑\|p\|)) |
+| `string/ahoCorasick.hpp` | Flat deterministic Aho-Corasick multi-pattern automaton with failure and exit links, offline reverse-BFS frequency aggregation, and optional BFS state compaction that invalidates earlier state IDs (O(n + ∑\|p\|)) |
 | `string/KnuthMorrisPratt.hpp` | Knuth-Morris-Pratt pattern matching with stateful streaming support (O(n + m)) |
 | `string/manacher.hpp` | Sentinel-free linear Manacher algorithm computing odd and even palindrome radii over arbitrary sequences (O(n)) |
 | `string/rollingHash.hpp` | Division-free randomized polynomial rolling hash modulo 2⁶¹ - 1 (O(1) query) |
