@@ -36,7 +36,7 @@ namespace core {
 
         explicit FastVector(size_t initialSize) {
             if (initialSize > 0) {
-                pointer = static_cast<Type*>(::operator new[](initialSize * sizeof(Type)));
+                pointer = allocateStorage(initialSize);
                 sizeValue = initialSize;
                 capacityValue = initialSize;
                 if constexpr (!std::is_trivial_v<Type>) {
@@ -49,7 +49,7 @@ namespace core {
 
         FastVector(const Type* arrayPointer, size_t count) {
             if (count > 0) {
-                pointer = static_cast<Type*>(::operator new[](count * sizeof(Type)));
+                pointer = allocateStorage(count);
                 sizeValue = count;
                 capacityValue = count;
                 if constexpr (std::is_trivially_copyable_v<Type>) {
@@ -64,7 +64,7 @@ namespace core {
 
         FastVector(size_t initialSize, const Type& initialElement) {
             if (initialSize > 0) {
-                pointer = static_cast<Type*>(::operator new[](initialSize * sizeof(Type)));
+                pointer = allocateStorage(initialSize);
                 sizeValue = initialSize;
                 capacityValue = initialSize;
             }
@@ -79,7 +79,7 @@ namespace core {
 
         template <size_t N>
         explicit FastVector(const Type (&arr)[N]) {
-            pointer = static_cast<Type*>(::operator new[](N * sizeof(Type)));
+            pointer = allocateStorage(N);
             sizeValue = N;
             capacityValue = N;
             if constexpr (std::is_trivially_copyable_v<Type>) {
@@ -93,7 +93,7 @@ namespace core {
 
         template <size_t N>
         explicit FastVector(const std::array<Type, N>& arr) {
-            pointer = static_cast<Type*>(::operator new[](N * sizeof(Type)));
+            pointer = allocateStorage(N);
             sizeValue = N;
             capacityValue = N;
             if constexpr (std::is_trivially_copyable_v<Type>) {
@@ -108,7 +108,7 @@ namespace core {
         FastVector(std::initializer_list<Type> initializer) {
             size_t count = initializer.size();
             if (count > 0) {
-                pointer = static_cast<Type*>(::operator new[](count * sizeof(Type)));
+                pointer = allocateStorage(count);
                 sizeValue = count;
                 capacityValue = count;
                 if constexpr (std::is_trivially_copyable_v<Type>) {
@@ -123,20 +123,13 @@ namespace core {
         }
 
         ~FastVector() {
-            if (pointer) {
-                if constexpr (!std::is_trivially_destructible_v<Type>) {
-                    for (size_t i = 0; i < sizeValue; ++i) {
-                        pointer[i].~Type();
-                    }
-                }
-                ::operator delete[](pointer);
-            }
+            destroyAndDeallocate();
         }
 
         FastVector(const FastVector& other) :
             pointer(nullptr), sizeValue(other.sizeValue), capacityValue(other.sizeValue) {
             if (capacityValue > 0) {
-                pointer = static_cast<Type*>(::operator new[](capacityValue * sizeof(Type)));
+                pointer = allocateStorage(capacityValue);
                 if constexpr (std::is_trivially_copyable_v<Type>) {
                     std::memcpy(pointer, other.pointer, sizeValue * sizeof(Type));
                 } else {
@@ -152,11 +145,9 @@ namespace core {
                 clear();
                 if (other.sizeValue > capacityValue) {
                     if (pointer)
-                        ::operator delete[](pointer);
+                        deallocateStorage(pointer);
                     capacityValue = other.sizeValue;
-                    pointer = capacityValue > 0
-                        ? static_cast<Type*>(::operator new[](capacityValue * sizeof(Type)))
-                        : nullptr;
+                    pointer = capacityValue > 0 ? allocateStorage(capacityValue) : nullptr;
                 }
                 sizeValue = other.sizeValue;
                 if (sizeValue > 0) {
@@ -181,7 +172,7 @@ namespace core {
 
         FastVector& operator=(FastVector&& other) noexcept {
             if (this != &other) {
-                this->~FastVector();
+                destroyAndDeallocate();
                 pointer = other.pointer;
                 sizeValue = other.sizeValue;
                 capacityValue = other.capacityValue;
@@ -193,21 +184,25 @@ namespace core {
         }
 
         inline void pushBack(const Type& value) {
-            if (MAISTRIE_UNLIKELY(sizeValue == capacityValue))
-                grow();
+            if (MAISTRIE_UNLIKELY(sizeValue == capacityValue)) {
+                growAndEmplace(value);
+                return;
+            }
             new (&pointer[sizeValue++]) Type(value);
         }
 
         inline void pushBack(Type&& value) {
-            if (MAISTRIE_UNLIKELY(sizeValue == capacityValue))
-                grow();
+            if (MAISTRIE_UNLIKELY(sizeValue == capacityValue)) {
+                growAndEmplace(std::move(value));
+                return;
+            }
             new (&pointer[sizeValue++]) Type(std::move(value));
         }
 
         template <typename... Args>
         inline Type& emplaceBack(Args&&... args) {
             if (MAISTRIE_UNLIKELY(sizeValue == capacityValue))
-                grow();
+                return growAndEmplace(std::forward<Args>(args)...);
             new (&pointer[sizeValue]) Type(std::forward<Args>(args)...);
             return pointer[sizeValue++];
         }
@@ -374,8 +369,46 @@ namespace core {
         size_t sizeValue = 0;
         size_t capacityValue = 0;
 
+        static Type* allocateStorage(size_t capacity) {
+            if constexpr (alignof(Type) > alignof(std::max_align_t)) {
+                return static_cast<Type*>(
+                    ::operator new[](capacity * sizeof(Type), std::align_val_t(alignof(Type)))
+                );
+            } else {
+                return static_cast<Type*>(::operator new[](capacity * sizeof(Type)));
+            }
+        }
+
+        static void deallocateStorage(Type* storage) {
+            if constexpr (alignof(Type) > alignof(std::max_align_t)) {
+                ::operator delete[](storage, std::align_val_t(alignof(Type)));
+            } else {
+                ::operator delete[](storage);
+            }
+        }
+
+        inline void destroyAndDeallocate() {
+            if (pointer) {
+                if constexpr (!std::is_trivially_destructible_v<Type>) {
+                    for (size_t i = 0; i < sizeValue; ++i) {
+                        pointer[i].~Type();
+                    }
+                }
+                deallocateStorage(pointer);
+            }
+        }
+
+        template <typename... Arguments>
+        [[gnu::noinline]] Type& growAndEmplace(Arguments&&... arguments) {
+            Type value(std::forward<Arguments>(arguments)...);
+            grow();
+            new (&pointer[sizeValue]) Type(std::move(value));
+            return pointer[sizeValue++];
+        }
+
         [[gnu::noinline]] void grow(size_t minimumCapacity = 0) {
-            size_t newCapacity = capacityValue == 0 ? 4 : capacityValue * 2;
+            size_t newCapacity =
+                capacityValue == 0 ? std::max<size_t>(4, 32 / sizeof(Type)) : capacityValue * 2;
             if (newCapacity < minimumCapacity)
                 newCapacity = minimumCapacity;
 
@@ -392,7 +425,7 @@ namespace core {
                 }
             }
 
-            Type* newPointer = static_cast<Type*>(::operator new[](newCapacity * sizeof(Type)));
+            Type* newPointer = allocateStorage(newCapacity);
 
             if (pointer) {
                 if constexpr (std::is_trivially_copyable_v<Type>) {
@@ -403,7 +436,7 @@ namespace core {
                         pointer[i].~Type();
                     }
                 }
-                ::operator delete[](pointer);
+                deallocateStorage(pointer);
             }
 
             pointer = newPointer;
