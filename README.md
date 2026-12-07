@@ -58,6 +58,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | :--- | :--- |
 | `maistrie.hpp` | Umbrella header pulling in standard library modules, type aliases, setup macros, and I/O bindings |
 | `core/arena.hpp` | Linear bump memory allocator and global new/delete operator overrides |
+| `core/arenaPool.hpp` | Stable 32-bit handle pool over fixed-size arena blocks (O(1) access and allocation) |
 | `core/assert.hpp` | Opt-in debug assertion macro compiling to an unevaluated no-op by default |
 | `core/fastVector.hpp` | Contiguous vector container with uninitialized trivial storage and arena in-place growth (O(1) amortized push) |
 | `core/iterator.hpp` | Lazy collection view adapters and eager consumers |
