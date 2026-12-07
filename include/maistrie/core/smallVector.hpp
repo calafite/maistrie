@@ -7,14 +7,6 @@
 #include <type_traits>
 #include <utility>
 
-#ifndef MAISTRIE_UNLIKELY
-    #if defined(__GNUC__) || defined(__clang__)
-        #define MAISTRIE_UNLIKELY(x) __builtin_expect(!!(x), 0)
-    #else
-        #define MAISTRIE_UNLIKELY(x) (x)
-    #endif
-#endif
-
 namespace maistrie {
 namespace core {
 
