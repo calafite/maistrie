@@ -12,6 +12,7 @@
 #include "container/dynamicBitset.hpp"
 #include "container/hashMap.hpp"
 #include "container/priorityQueue.hpp"
+#include "container/radixHeap.hpp"
 
 // dynamic programming
 #include "dp/convexHullTrick.hpp"
