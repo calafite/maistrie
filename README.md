@@ -62,6 +62,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `core/fastVector.hpp` | Contiguous vector container with uninitialized trivial storage and arena in-place growth (O(1) amortized push) |
 | `core/iterator.hpp` | Lazy collection view adapters and eager consumers |
 | `core/ops.hpp` | Stateless curried functional operators, 32-bit Barrett modular reduction, and epsilon comparison helpers |
+| `core/smallVector.hpp` | Inline-storage vector avoiding heap allocation for short sequences (O(1) amortized push) |
 
 ### I/O (`maistrie::io`)
 | Header | Description |
