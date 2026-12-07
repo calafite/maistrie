@@ -5,6 +5,7 @@
 #include "range.hpp"
 #include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <iterator>
 #include <type_traits>
 
@@ -39,7 +40,17 @@ namespace ds {
         }
 
         inline void build() {
-            values.sort();
+            if constexpr (std::is_integral_v<Type> && (sizeof(Type) == 4 || sizeof(Type) == 8)) {
+                if (!std::is_sorted(values.begin(), values.end())) {
+                    if (std::is_sorted(values.begin(), values.end(), std::greater<Type>())) {
+                        values.reverse();
+                    } else {
+                        values.radixSort();
+                    }
+                }
+            } else {
+                values.sort();
+            }
             values.unique();
         }
 

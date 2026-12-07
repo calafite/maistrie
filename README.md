@@ -85,7 +85,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | :--- | :--- |
 | `ds/cartesianTree.hpp` | Cartesian tree constructed in O(n) time using a monotonic stack |
 | `ds/compressedSparseRow.hpp` | Compressed sparse row static graph adjacency structure with an optional 32-bit endpoint alias, `CompactCSRGraph` (O(v + e) space) |
-| `ds/compressor.hpp` | Coordinate compression utility for discrete index mapping (O(n log n)) |
+| `ds/compressor.hpp` | Coordinate compression utility for discrete index mapping with a radix-sort build for 32/64-bit integers (O(n log n) generic, O(n) integral build) |
 | `ds/disjointSetUnion.hpp` | Single-array signed 32-bit disjoint set union with iterative path compression and union by size (O(α(n))) |
 | `ds/disjointSparseTable.hpp` | Flat disjoint sparse table for general associative monoids without idempotence (O(n log n) build, 1-instruction clz O(1) query) |
 | `ds/fenwickTree.hpp` | Binary indexed tree supporting O(n) range construction, prefix queries, set updates, and O(log n) binary lifting search |
