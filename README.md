@@ -148,7 +148,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 ### Strings (`maistrie::string`)
 | Header | Description |
 | :--- | :--- |
-| `string/ahoCorasick.hpp` | Flat deterministic Aho-Corasick multi-pattern automaton with failure, exit-link, and offline reverse-BFS frequency aggregation (O(n + ∑\|p\|)) |
+| `string/ahoCorasick.hpp` | Flat deterministic Aho-Corasick multi-pattern automaton with failure, exit-link, and offline reverse-BFS frequency aggregation, and optional BFS state compaction for scan locality (O(n + ∑\|p\|)) |
 | `string/KnuthMorrisPratt.hpp` | Knuth-Morris-Pratt pattern matching with stateful streaming support (O(n + m)) |
 | `string/manacher.hpp` | Sentinel-free linear Manacher algorithm computing odd and even palindrome radii over arbitrary sequences (O(n)) |
 | `string/rollingHash.hpp` | Division-free randomized polynomial rolling hash modulo 2⁶¹ - 1 (O(1) query) |
