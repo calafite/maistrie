@@ -1,10 +1,12 @@
 #pragma once
 
+#include "../container/radixHeap.hpp"
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "edgeEndpoint.hpp"
 #include <cstddef>
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 namespace maistrie {
@@ -97,9 +99,31 @@ namespace search {
             }
         };
 
-        void run(FourAryMinHeap& queue, const GraphType& adjacencyList, bool recordPaths) {
+        static constexpr bool USE_RADIX_HEAP =
+            std::is_integral_v<WeightType> && std::is_unsigned_v<WeightType>;
+
+        using QueueType = std::
+            conditional_t<USE_RADIX_HEAP, container::RadixHeap<WeightType, size_t>, FourAryMinHeap>;
+
+        static void pushState(QueueType& queue, WeightType distance, size_t node) {
+            if constexpr (USE_RADIX_HEAP) {
+                queue.push(distance, node);
+            } else {
+                queue.push({distance, node});
+            }
+        }
+
+        static State popState(QueueType& queue) {
+            if constexpr (USE_RADIX_HEAP) {
+                return queue.pop();
+            } else {
+                return queue.popMin();
+            }
+        }
+
+        void run(QueueType& queue, const GraphType& adjacencyList, bool recordPaths) {
             while (!queue.empty()) {
-                State top = queue.popMin();
+                State top = popState(queue);
                 WeightType currentDist = top.first;
                 size_t current = top.second;
 
@@ -117,7 +141,7 @@ namespace search {
                         if (recordPaths) {
                             parents[neighbor] = current;
                         }
-                        queue.push({newDist, neighbor});
+                        pushState(queue, newDist, neighbor);
                     }
                 }
             }
@@ -146,9 +170,9 @@ namespace search {
                 parents.assign(nodeCount, unvisited);
             }
 
-            FourAryMinHeap queue;
+            QueueType queue;
             distances[start] = WeightType(0);
-            queue.push({WeightType(0), start});
+            pushState(queue, WeightType(0), start);
             run(queue, adjacencyList, recordPaths);
         }
 
@@ -167,12 +191,12 @@ namespace search {
                 parents.assign(nodeCount, unvisited);
             }
 
-            FourAryMinHeap queue;
+            QueueType queue;
             for (size_t start : starts) {
                 MAISTRIE_ASSERT(start < nodeCount);
                 if (distances[start] == unreachable) {
                     distances[start] = WeightType(0);
-                    queue.push({WeightType(0), start});
+                    pushState(queue, WeightType(0), start);
                 }
             }
 
