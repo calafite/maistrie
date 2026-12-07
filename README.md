@@ -154,7 +154,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `string/KnuthMorrisPratt.hpp` | Knuth-Morris-Pratt pattern matching with stateful streaming support (O(n + m)) |
 | `string/manacher.hpp` | Sentinel-free linear Manacher algorithm computing odd and even palindrome radii over arbitrary sequences (O(n)) |
 | `string/rollingHash.hpp` | Division-free randomized polynomial rolling hash modulo 2⁶¹ - 1 (O(1) query) |
-| `string/suffixArray.hpp` | Linear-time induced-sorting (SA-IS) suffix array with Kasai LCP array and O(1) substring LCP and lexicographical comparison |
+| `string/suffixArray.hpp` | Linear-time induced-sorting (SA-IS) suffix array with Kasai LCP array and O(1) substring LCP and lexicographical comparison through an optional LCP RMQ that can be skipped at construction and built later |
 | `string/zAlgorithm.hpp` | Z-algorithm linear string matching (O(n + m)) |
 
 ### Utilities (`maistrie::utility`)

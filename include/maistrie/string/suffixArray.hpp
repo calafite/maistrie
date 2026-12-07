@@ -20,6 +20,7 @@ namespace string {
         size_t sizeValue = 0;
         size_t rmqStride = 0;
         core::FastVector<size_t> rmqTable;
+        bool queriesBuilt = false;
 
         static void induceSort(
             core::FastVector<int32_t>& suffixArray,
@@ -188,14 +189,16 @@ namespace string {
         SuffixArray() = default;
 
         template <typename Container>
-        explicit SuffixArray(const Container& sequence) {
+        explicit SuffixArray(const Container& sequence, bool buildQueries = true) {
             sizeValue = sequence.size();
             if (sizeValue == 0) {
+                queriesBuilt = buildQueries;
                 return;
             }
             if (sizeValue == 1) {
                 sa.assign(1, 0);
                 rank.assign(1, 0);
+                queriesBuilt = buildQueries;
                 return;
             }
 
@@ -301,6 +304,25 @@ namespace string {
                 }
             }
 
+            if (buildQueries) {
+                buildLcpQueries();
+            }
+        }
+
+        [[nodiscard]] size_t size() const noexcept {
+            return sizeValue;
+        }
+
+        void buildLcpQueries() {
+            if (queriesBuilt) {
+                return;
+            }
+            if (lcp.empty()) {
+                rmqStride = 0;
+                rmqTable.clear();
+                queriesBuilt = true;
+                return;
+            }
             rmqStride = lcp.size();
             size_t levels = ds::calculateLog2(rmqStride) + 1;
             rmqTable.resize(levels * rmqStride);
@@ -319,10 +341,11 @@ namespace string {
                     );
                 }
             }
+            queriesBuilt = true;
         }
 
-        [[nodiscard]] size_t size() const noexcept {
-            return sizeValue;
+        [[nodiscard]] bool hasLcpQueries() const noexcept {
+            return queriesBuilt;
         }
 
         [[nodiscard]] size_t longestCommonPrefix(size_t firstPos, size_t secondPos) const noexcept {
@@ -330,6 +353,7 @@ namespace string {
             if (firstPos == secondPos) {
                 return sizeValue - firstPos;
             }
+            MAISTRIE_ASSERT(queriesBuilt);
             size_t firstRank = rank[firstPos];
             size_t secondRank = rank[secondPos];
             if (firstRank > secondRank) {
@@ -345,6 +369,7 @@ namespace string {
             size_t firstLength = right1 - left1 + 1;
             size_t secondLength = right2 - left2 + 1;
             size_t minLength = std::min(firstLength, secondLength);
+            MAISTRIE_ASSERT(queriesBuilt || left1 == left2);
             size_t common = longestCommonPrefix(left1, left2);
             if (common >= minLength) {
                 if (firstLength < secondLength) {
