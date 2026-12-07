@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <initializer_list>
 #include <new>
@@ -343,6 +344,60 @@ namespace core {
         inline void sort() {
             if (sizeValue > 1)
                 std::sort(begin(), end());
+        }
+
+        inline void radixSort() {
+            static_assert(
+                std::is_integral_v<Type> && (sizeof(Type) == 4 || sizeof(Type) == 8),
+                "radixSort requires a 32-bit or 64-bit integral element type"
+            );
+            if (sizeValue < 2) {
+                return;
+            }
+
+            bool useArenaCheckpoint = maistrie::arena::active;
+            maistrie::arena::Marker marker;
+            if (useArenaCheckpoint) {
+                marker = maistrie::arena::mark();
+            }
+
+            using UnsignedType = std::make_unsigned_t<Type>;
+            UnsignedType* source = reinterpret_cast<UnsignedType*>(pointer);
+            UnsignedType* scratch = reinterpret_cast<UnsignedType*>(allocateStorage(sizeValue));
+            UnsignedType* destination = scratch;
+
+            constexpr int passes = sizeof(Type);
+            for (int shift = 0; shift < passes * 8; shift += 8) {
+                bool isLastPass = std::is_signed_v<Type> && shift == (passes - 1) * 8;
+                uint32_t counts[256] = {0};
+                for (size_t index = 0; index < sizeValue; ++index) {
+                    uint8_t byte = static_cast<uint8_t>(source[index] >> shift);
+                    if (isLastPass) {
+                        byte ^= 0x80;
+                    }
+                    ++counts[byte];
+                }
+
+                size_t positions[256];
+                positions[0] = 0;
+                for (size_t index = 1; index < 256; ++index) {
+                    positions[index] = positions[index - 1] + counts[index - 1];
+                }
+
+                for (size_t index = 0; index < sizeValue; ++index) {
+                    uint8_t byte = static_cast<uint8_t>(source[index] >> shift);
+                    if (isLastPass) {
+                        byte ^= 0x80;
+                    }
+                    destination[positions[byte]++] = source[index];
+                }
+                std::swap(source, destination);
+            }
+
+            deallocateStorage(reinterpret_cast<Type*>(scratch));
+            if (useArenaCheckpoint) {
+                maistrie::arena::rewind(marker);
+            }
         }
 
         inline void unique() {
