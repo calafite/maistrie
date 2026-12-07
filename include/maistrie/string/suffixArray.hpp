@@ -1,11 +1,13 @@
 #pragma once
 
+#include "../container/swissHashMap.hpp"
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
 #include "../ds/sparseTable.hpp"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <type_traits>
 #include <utility>
 
@@ -224,12 +226,46 @@ namespace string {
                 for (size_t index = 0; index < sizeValue; ++index) {
                     sortedValues.pushBack(sequence[index]);
                 }
-                sortedValues.sort();
+                bool useCodeMap = false;
+                if constexpr (std::is_integral_v<ValueType>
+                              && (sizeof(ValueType) == 4 || sizeof(ValueType) == 8)) {
+                    if (!std::is_sorted(sortedValues.begin(), sortedValues.end())) {
+                        if (std::is_sorted(
+                                sortedValues.begin(),
+                                sortedValues.end(),
+                                std::greater<ValueType>()
+                            )) {
+                            sortedValues.reverse();
+                        } else {
+                            sortedValues.radixSort();
+                            useCodeMap = true;
+                        }
+                    }
+                } else {
+                    sortedValues.sort();
+                }
                 sortedValues.unique();
-                for (size_t index = 0; index < sizeValue; ++index) {
-                    auto it =
-                        std::lower_bound(sortedValues.begin(), sortedValues.end(), sequence[index]);
-                    encoded[index] = static_cast<int32_t>(it - sortedValues.begin()) + 1;
+                if constexpr (std::is_integral_v<ValueType>
+                              && (sizeof(ValueType) == 4 || sizeof(ValueType) == 8)) {
+                    if (useCodeMap) {
+                        container::SwissHashMap<ValueType, int32_t> codes(sortedValues.size());
+                        for (size_t index = 0; index < sortedValues.size(); ++index) {
+                            codes[sortedValues[index]] = static_cast<int32_t>(index) + 1;
+                        }
+                        for (size_t index = 0; index < sizeValue; ++index) {
+                            encoded[index] = *codes.find(sequence[index]);
+                        }
+                    }
+                }
+                if (!useCodeMap) {
+                    for (size_t index = 0; index < sizeValue; ++index) {
+                        auto it = std::lower_bound(
+                            sortedValues.begin(),
+                            sortedValues.end(),
+                            sequence[index]
+                        );
+                        encoded[index] = static_cast<int32_t>(it - sortedValues.begin()) + 1;
+                    }
                 }
                 encoded[sizeValue] = 0;
                 alphabetSize = static_cast<int32_t>(sortedValues.size()) + 1;
