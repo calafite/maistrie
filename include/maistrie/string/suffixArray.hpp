@@ -248,7 +248,7 @@ namespace string {
                 if constexpr (std::is_integral_v<ValueType>
                               && (sizeof(ValueType) == 4 || sizeof(ValueType) == 8)) {
                     if (useCodeMap) {
-                        container::SwissHashMap<ValueType, int32_t> codes(sortedValues.size());
+                        container::SwissHashMap<ValueType, int32_t> codes(sortedValues.size() * 2);
                         for (size_t index = 0; index < sortedValues.size(); ++index) {
                             codes[sortedValues[index]] = static_cast<int32_t>(index) + 1;
                         }
