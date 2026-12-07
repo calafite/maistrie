@@ -137,8 +137,17 @@ namespace container {
         }
 
         DynamicBitset& flipAll() noexcept {
-            for (size_t i = 0; i < blocks.size(); ++i) {
-                blocks[i] = ~blocks[i];
+            size_t count = blocks.size();
+            uint64_t* destination = blocks.data();
+            size_t i = 0;
+            for (; i + 4 <= count; i += 4) {
+                destination[i] = ~destination[i];
+                destination[i + 1] = ~destination[i + 1];
+                destination[i + 2] = ~destination[i + 2];
+                destination[i + 3] = ~destination[i + 3];
+            }
+            for (; i < count; ++i) {
+                destination[i] = ~destination[i];
             }
             trimUnusedBits();
             return *this;
@@ -170,24 +179,54 @@ namespace container {
 
         DynamicBitset& operator&=(const DynamicBitset& other) noexcept {
             MAISTRIE_ASSERT(sizeValue == other.sizeValue);
-            for (size_t i = 0; i < blocks.size(); ++i) {
-                blocks[i] &= other.blocks[i];
+            size_t count = blocks.size();
+            uint64_t* destination = blocks.data();
+            const uint64_t* source = other.blocks.data();
+            size_t i = 0;
+            for (; i + 4 <= count; i += 4) {
+                destination[i] &= source[i];
+                destination[i + 1] &= source[i + 1];
+                destination[i + 2] &= source[i + 2];
+                destination[i + 3] &= source[i + 3];
+            }
+            for (; i < count; ++i) {
+                destination[i] &= source[i];
             }
             return *this;
         }
 
         DynamicBitset& operator|=(const DynamicBitset& other) noexcept {
             MAISTRIE_ASSERT(sizeValue == other.sizeValue);
-            for (size_t i = 0; i < blocks.size(); ++i) {
-                blocks[i] |= other.blocks[i];
+            size_t count = blocks.size();
+            uint64_t* destination = blocks.data();
+            const uint64_t* source = other.blocks.data();
+            size_t i = 0;
+            for (; i + 4 <= count; i += 4) {
+                destination[i] |= source[i];
+                destination[i + 1] |= source[i + 1];
+                destination[i + 2] |= source[i + 2];
+                destination[i + 3] |= source[i + 3];
+            }
+            for (; i < count; ++i) {
+                destination[i] |= source[i];
             }
             return *this;
         }
 
         DynamicBitset& operator^=(const DynamicBitset& other) noexcept {
             MAISTRIE_ASSERT(sizeValue == other.sizeValue);
-            for (size_t i = 0; i < blocks.size(); ++i) {
-                blocks[i] ^= other.blocks[i];
+            size_t count = blocks.size();
+            uint64_t* destination = blocks.data();
+            const uint64_t* source = other.blocks.data();
+            size_t i = 0;
+            for (; i + 4 <= count; i += 4) {
+                destination[i] ^= source[i];
+                destination[i + 1] ^= source[i + 1];
+                destination[i + 2] ^= source[i + 2];
+                destination[i + 3] ^= source[i + 3];
+            }
+            for (; i < count; ++i) {
+                destination[i] ^= source[i];
             }
             return *this;
         }
@@ -361,9 +400,19 @@ namespace container {
         }
 
         [[nodiscard]] size_t count() const noexcept {
-            size_t total = 0;
-            for (size_t i = 0; i < blocks.size(); ++i) {
-                total += static_cast<size_t>(mathematics::countSetBits(blocks[i]));
+            size_t count = blocks.size();
+            const uint64_t* source = blocks.data();
+            size_t first = 0, second = 0, third = 0, fourth = 0;
+            size_t i = 0;
+            for (; i + 4 <= count; i += 4) {
+                first += static_cast<size_t>(mathematics::countSetBits(source[i]));
+                second += static_cast<size_t>(mathematics::countSetBits(source[i + 1]));
+                third += static_cast<size_t>(mathematics::countSetBits(source[i + 2]));
+                fourth += static_cast<size_t>(mathematics::countSetBits(source[i + 3]));
+            }
+            size_t total = first + second + third + fourth;
+            for (; i < count; ++i) {
+                total += static_cast<size_t>(mathematics::countSetBits(source[i]));
             }
             return total;
         }
