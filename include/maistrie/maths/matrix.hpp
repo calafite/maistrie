@@ -58,8 +58,8 @@ namespace mathematics {
     template <typename Type>
     class Matrix {
     public:
-        template <typename T>
-        friend io::Scanner& operator>>(io::Scanner& scanner, Matrix<T>& matrix);
+        template <typename InputType>
+        friend io::Scanner& operator>>(io::Scanner& scanner, Matrix<InputType>& matrix);
 
     private:
         size_t rowsValue, colsValue;

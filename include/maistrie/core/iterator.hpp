@@ -27,8 +27,6 @@ namespace core {
     public:
         constexpr explicit IteratorPipeline(View v) : view(std::move(v)) {}
 
-        // Lazy Operations
-
         template <typename Function>
         constexpr auto map(Function&& function) {
             auto next = view | std::views::transform(std::forward<Function>(function));
@@ -67,8 +65,6 @@ namespace core {
             auto next = view | std::views::reverse;
             return IteratorPipeline<decltype(next)>(std::move(next));
         }
-
-        // Eager Operations
 
         template <template <typename...> typename Container = ::maistrie::core::FastVector>
         constexpr auto collect() {

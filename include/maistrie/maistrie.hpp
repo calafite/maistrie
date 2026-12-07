@@ -35,6 +35,7 @@
 #include "ds/lazySegmentTree.hpp"
 #include "ds/liChaoTree.hpp"
 #include "ds/monotonicStack.hpp"
+#include "ds/range.hpp"
 #include "ds/segmentTree.hpp"
 #include "ds/sparseTable.hpp"
 #include "ds/trie.hpp"
