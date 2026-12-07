@@ -92,7 +92,7 @@ The I/O subsystem bypasses standard streams using zero-copy `mmap` input when st
 | `ds/disjointSetUnion.hpp` | Single-array signed 32-bit disjoint set union with iterative path compression and union by size (O(α(n))) |
 | `ds/disjointSparseTable.hpp` | Flat disjoint sparse table for general associative monoids without idempotence (O(n log n) build, 1-instruction clz O(1) query) |
 | `ds/fenwickTree.hpp` | Binary indexed tree supporting O(n) range construction, prefix queries, set updates, and O(log n) binary lifting search |
-| `ds/heavyLightDecomposition.hpp` | Iterative heavy-light decomposition mapping paths and subtrees to contiguous flat intervals (O(v) build, O(log n) path decomposition) |
+| `ds/heavyLightDecomposition.hpp` | Iterative heavy-light decomposition mapping paths and subtrees to contiguous flat intervals (O(v) build, O(log n) path decomposition); `CompactHeavyLightDecomposition` stores 32-bit indices |
 | `ds/lazySegmentTree.hpp` | Iterative bottom-up lazy segment tree with range updates, range queries, and O(log n) tree-walk search |
 | `ds/liChaoTree.hpp` | Dynamic sparse Li Chao segment tree supporting full-domain line and bounded segment insertions over arbitrary integer coordinates (O(log C)) |
 | `ds/monotonicStack.hpp` | Run-length encoded monotonic stack maintaining running sums (O(1) amortized push) |
