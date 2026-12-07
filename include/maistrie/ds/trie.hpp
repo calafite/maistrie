@@ -27,8 +27,17 @@ namespace ds {
         core::FastVector<Node> nodes;
 
     public:
-        Trie() {
+        explicit Trie(size_t expectedNodes = 1) {
+            nodes.reserve(expectedNodes);
             nodes.emplaceBack();
+        }
+
+        void reserve(size_t nodeCapacity) {
+            nodes.reserve(nodeCapacity);
+        }
+
+        size_t stateCount() const noexcept {
+            return nodes.size();
         }
 
         inline int getCharIndex(int character) const {
