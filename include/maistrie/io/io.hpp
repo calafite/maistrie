@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -378,6 +379,7 @@ namespace io {
         char* end = buffer;
         bool endOfFileFlag = false;
         bool failedFlag = false;
+        std::string tokenBuffer;
         char* mappedData = nullptr;
         size_t mappedSize = 0;
         bool isMapped = false;
@@ -718,35 +720,43 @@ namespace io {
             return *this;
         }
 
-        inline Scanner& operator>>(std::string& string) {
-            string.clear();
+        inline std::string_view readToken() {
             int character = skipWhitespace();
             if (MAISTRIE_UNLIKELY(character == EOF)) {
                 failedFlag = true;
-                return *this;
+                return std::string_view();
             }
             failedFlag = false;
 
-            string.push_back(static_cast<char>(character));
+            char* start = pointer - 1;
+            char* p = pointer;
+            while (p < end && *p > ' ')
+                ++p;
+            pointer = p;
 
-            while (true) {
-                char* p = pointer;
-                char* start = p;
+            if (MAISTRIE_LIKELY(p < end || isMapped)) {
+                return std::string_view(start, static_cast<size_t>(p - start));
+            }
+
+            tokenBuffer.assign(start, static_cast<size_t>(p - start));
+            while (reload()) {
+                char* sliceStart = pointer;
+                p = pointer;
                 while (p < end && *p > ' ')
                     ++p;
-
-                if (p > start) {
-                    string.append(start, p - start);
-                    pointer = p;
-                }
-
-                if (p == end) {
-                    if (!reload())
-                        break;
-                } else {
+                tokenBuffer.append(sliceStart, static_cast<size_t>(p - sliceStart));
+                pointer = p;
+                if (p < end)
                     break;
-                }
             }
+            return std::string_view(tokenBuffer);
+        }
+
+        inline Scanner& operator>>(std::string& string) {
+            string.clear();
+            std::string_view token = readToken();
+            if (!failedFlag)
+                string.assign(token.data(), token.size());
             return *this;
         }
 
