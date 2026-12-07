@@ -355,6 +355,12 @@ namespace core {
                 return;
             }
 
+            bool useArenaCheckpoint = maistrie::arena::active;
+            maistrie::arena::Marker marker;
+            if (useArenaCheckpoint) {
+                marker = maistrie::arena::mark();
+            }
+
             using UnsignedType = std::make_unsigned_t<Type>;
             UnsignedType* source = reinterpret_cast<UnsignedType*>(pointer);
             UnsignedType* scratch = reinterpret_cast<UnsignedType*>(allocateStorage(sizeValue));
@@ -389,6 +395,9 @@ namespace core {
             }
 
             deallocateStorage(reinterpret_cast<Type*>(scratch));
+            if (useArenaCheckpoint) {
+                maistrie::arena::rewind(marker);
+            }
         }
 
         inline void unique() {
