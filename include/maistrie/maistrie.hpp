@@ -8,6 +8,7 @@
 #include "core/iterator.hpp"
 #include "core/ops.hpp"
 #include "core/smallVector.hpp"
+#include "core/staticVector.hpp"
 
 // container
 #include "container/circularBuffer.hpp"
