@@ -5,23 +5,34 @@
 #include "../core/smallVector.hpp"
 #include "../search/edgeEndpoint.hpp"
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <type_traits>
 #include <utility>
 
 namespace maistrie {
 namespace ds {
 
-    class HeavyLightDecomposition {
+    template <typename IndexType>
+    class BasicHeavyLightDecomposition {
+    public:
+        static_assert(
+            std::is_integral_v<IndexType> && std::is_unsigned_v<IndexType>,
+            "IndexType must be an unsigned integral type."
+        );
+
     private:
+        static constexpr IndexType INDEX_UNVISITED = std::numeric_limits<IndexType>::max();
+
         template <typename GraphType>
         void build(const GraphType& adjacencyList) {
-            parents.assign(nodeCount, unvisited);
-            depths.assign(nodeCount, 0);
-            subtreeSizes.assign(nodeCount, 1);
-            heavyChild.assign(nodeCount, unvisited);
-            head.assign(nodeCount, unvisited);
-            position.assign(nodeCount, 0);
-            inversePosition.assign(nodeCount, 0);
+            parents.assign(nodeCount, INDEX_UNVISITED);
+            depths.assign(nodeCount, IndexType(0));
+            subtreeSizes.assign(nodeCount, IndexType(1));
+            heavyChild.assign(nodeCount, INDEX_UNVISITED);
+            head.assign(nodeCount, INDEX_UNVISITED);
+            position.assign(nodeCount, IndexType(0));
+            inversePosition.assign(nodeCount, IndexType(0));
 
             core::FastVector<size_t> order;
             order.reserve(nodeCount);
@@ -32,8 +43,8 @@ namespace ds {
                 for (const auto& edge : adjacencyList[u]) {
                     size_t v = search::getEndpoint(edge);
                     if (v != parents[u]) {
-                        parents[v] = u;
-                        depths[v] = depths[u] + 1;
+                        parents[v] = static_cast<IndexType>(u);
+                        depths[v] = static_cast<IndexType>(static_cast<size_t>(depths[u]) + 1);
                         order.pushBack(v);
                     }
                 }
@@ -48,7 +59,7 @@ namespace ds {
                         subtreeSizes[u] += subtreeSizes[v];
                         if (subtreeSizes[v] > maxChildSize) {
                             maxChildSize = subtreeSizes[v];
-                            heavyChild[u] = v;
+                            heavyChild[u] = static_cast<IndexType>(v);
                         }
                     }
                 }
@@ -56,7 +67,7 @@ namespace ds {
 
             core::FastVector<size_t> stack;
             stack.reserve(nodeCount);
-            head[rootNode] = rootNode;
+            head[rootNode] = static_cast<IndexType>(rootNode);
             stack.pushBack(rootNode);
             size_t timer = 0;
 
@@ -64,19 +75,19 @@ namespace ds {
                 size_t u = stack.back();
                 stack.popBack();
 
-                position[u] = timer;
-                inversePosition[timer] = u;
+                position[u] = static_cast<IndexType>(timer);
+                inversePosition[timer] = static_cast<IndexType>(u);
                 ++timer;
 
                 for (const auto& edge : adjacencyList[u]) {
                     size_t v = search::getEndpoint(edge);
                     if (v != parents[u] && v != heavyChild[u]) {
-                        head[v] = v;
+                        head[v] = static_cast<IndexType>(v);
                         stack.pushBack(v);
                     }
                 }
 
-                if (heavyChild[u] != unvisited) {
+                if (heavyChild[u] != INDEX_UNVISITED) {
                     size_t heavy = heavyChild[u];
                     head[heavy] = head[u];
                     stack.pushBack(heavy);
@@ -89,20 +100,23 @@ namespace ds {
 
         size_t nodeCount;
         size_t rootNode;
-        core::FastVector<size_t> parents;
-        core::FastVector<size_t> depths;
-        core::FastVector<size_t> subtreeSizes;
-        core::FastVector<size_t> heavyChild;
-        core::FastVector<size_t> head;
-        core::FastVector<size_t> position;
-        core::FastVector<size_t> inversePosition;
+        core::FastVector<IndexType> parents;
+        core::FastVector<IndexType> depths;
+        core::FastVector<IndexType> subtreeSizes;
+        core::FastVector<IndexType> heavyChild;
+        core::FastVector<IndexType> head;
+        core::FastVector<IndexType> position;
+        core::FastVector<IndexType> inversePosition;
 
-        HeavyLightDecomposition() : nodeCount(0), rootNode(unvisited) {}
+        BasicHeavyLightDecomposition() : nodeCount(0), rootNode(unvisited) {}
 
         template <typename GraphType>
-        HeavyLightDecomposition(size_t root, const GraphType& adjacencyList) :
+        BasicHeavyLightDecomposition(size_t root, const GraphType& adjacencyList) :
             nodeCount(adjacencyList.size()), rootNode(root) {
             MAISTRIE_ASSERT(root < nodeCount);
+            MAISTRIE_ASSERT(
+                static_cast<uint64_t>(nodeCount) < static_cast<uint64_t>(INDEX_UNVISITED)
+            );
             build(adjacencyList);
         }
 
@@ -119,13 +133,15 @@ namespace ds {
 
         [[nodiscard]] size_t distance(size_t first, size_t second) const noexcept {
             size_t ancestor = lca(first, second);
-            return (depths[first] - depths[ancestor]) + (depths[second] - depths[ancestor]);
+            return (static_cast<size_t>(depths[first]) - depths[ancestor])
+                + (static_cast<size_t>(depths[second]) - depths[ancestor]);
         }
 
         [[nodiscard]] bool isAncestor(size_t first, size_t second) const noexcept {
             MAISTRIE_ASSERT(first < nodeCount && second < nodeCount);
             return position[first] <= position[second]
-                && position[second] < position[first] + subtreeSizes[first];
+                && static_cast<size_t>(position[second])
+                < static_cast<size_t>(position[first]) + subtreeSizes[first];
         }
 
         [[nodiscard]] size_t kthAncestor(size_t node, size_t steps) const noexcept {
@@ -163,7 +179,10 @@ namespace ds {
 
         [[nodiscard]] std::pair<size_t, size_t> subtreeInterval(size_t node) const noexcept {
             MAISTRIE_ASSERT(node < nodeCount);
-            return {position[node], position[node] + subtreeSizes[node] - 1};
+            return {
+                static_cast<size_t>(position[node]),
+                static_cast<size_t>(position[node]) + subtreeSizes[node] - 1
+            };
         }
 
         template <typename Callback>
@@ -177,7 +196,10 @@ namespace ds {
                 if (depths[head[first]] < depths[head[second]]) {
                     std::swap(first, second);
                 }
-                callback(position[head[first]], position[first]);
+                callback(
+                    static_cast<size_t>(position[head[first]]),
+                    static_cast<size_t>(position[first])
+                );
                 first = parents[head[first]];
             }
             if (depths[first] > depths[second]) {
@@ -185,10 +207,16 @@ namespace ds {
             }
             if (edgeValues) {
                 if (first != second) {
-                    callback(position[first] + 1, position[second]);
+                    callback(
+                        static_cast<size_t>(position[first]) + 1,
+                        static_cast<size_t>(position[second])
+                    );
                 }
             } else {
-                callback(position[first], position[second]);
+                callback(
+                    static_cast<size_t>(position[first]),
+                    static_cast<size_t>(position[second])
+                );
             }
         }
 
@@ -202,25 +230,37 @@ namespace ds {
             core::SmallVector<std::pair<size_t, size_t>, 16> downSegments;
             while (head[from] != head[to]) {
                 if (depths[head[from]] >= depths[head[to]]) {
-                    callback(position[head[from]], position[from], true);
+                    callback(
+                        static_cast<size_t>(position[head[from]]),
+                        static_cast<size_t>(position[from]),
+                        true
+                    );
                     from = parents[head[from]];
                 } else {
-                    downSegments.pushBack({position[head[to]], position[to]});
+                    downSegments.pushBack(
+                        {static_cast<size_t>(position[head[to]]), static_cast<size_t>(position[to])}
+                    );
                     to = parents[head[to]];
                 }
             }
             if (depths[from] > depths[to]) {
-                size_t left = edgeValues ? position[to] + 1 : position[to];
+                size_t left = edgeValues ? static_cast<size_t>(position[to]) + 1
+                                         : static_cast<size_t>(position[to]);
                 if (left <= position[from]) {
-                    callback(left, position[from], true);
+                    callback(left, static_cast<size_t>(position[from]), true);
                 }
             } else if (depths[to] > depths[from]) {
-                size_t left = edgeValues ? position[from] + 1 : position[from];
+                size_t left = edgeValues ? static_cast<size_t>(position[from]) + 1
+                                         : static_cast<size_t>(position[from]);
                 if (left <= position[to]) {
-                    downSegments.pushBack({left, position[to]});
+                    downSegments.pushBack({left, static_cast<size_t>(position[to])});
                 }
             } else if (!edgeValues) {
-                callback(position[from], position[from], false);
+                callback(
+                    static_cast<size_t>(position[from]),
+                    static_cast<size_t>(position[from]),
+                    false
+                );
             }
             for (size_t i = downSegments.size(); i-- > 0;) {
                 callback(downSegments[i].first, downSegments[i].second, false);
@@ -238,6 +278,9 @@ namespace ds {
             return result;
         }
     };
+
+    using HeavyLightDecomposition = BasicHeavyLightDecomposition<size_t>;
+    using CompactHeavyLightDecomposition = BasicHeavyLightDecomposition<uint32_t>;
 
 } // namespace ds
 } // namespace maistrie
