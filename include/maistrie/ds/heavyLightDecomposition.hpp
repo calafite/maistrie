@@ -2,6 +2,7 @@
 
 #include "../core/assert.hpp"
 #include "../core/fastVector.hpp"
+#include "../core/smallVector.hpp"
 #include "../search/edgeEndpoint.hpp"
 #include <cstddef>
 #include <type_traits>
@@ -198,7 +199,7 @@ namespace ds {
                 Callback&& callback,          //
                 bool edgeValues = false) const {
             MAISTRIE_ASSERT(from < nodeCount && to < nodeCount);
-            core::FastVector<std::pair<size_t, size_t>> downSegments;
+            core::SmallVector<std::pair<size_t, size_t>, 16> downSegments;
             while (head[from] != head[to]) {
                 if (depths[head[from]] >= depths[head[to]]) {
                     callback(position[head[from]], position[from], true);
