@@ -98,6 +98,17 @@
 #define _downto(var, start, end) for (auto var = start; var > end; var--)
 #define _foreach(element, collection) for (auto& element : collection)
 
+// numeric types
+#define DEF_INT(N) \
+    using i##N = std::int##N##_t; \
+    using u##N = std::uint##N##_t;
+
+DEF_INT(8) DEF_INT(16) DEF_INT(32) DEF_INT(64)
+#undef DEF_INT
+
+using f32 = float;
+using f64 = double;
+
 #define MAISTRIE_SETUP                                                                             \
     using namespace std;                                                                           \
     using namespace maistrie;                                                                      \
